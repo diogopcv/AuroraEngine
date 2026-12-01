@@ -16,7 +16,7 @@ Aurora is organized in layers. Each layer is a static library that depends only 
 | Servers | `render`, `physics`, `animation`, `particles`, `audio` | Self-contained subsystems with low-level, handle-based APIs. A server never depends on another server; the world connects them. `render` also defines the frame-packet format |
 | Graphics and assets | `rhi`, `assets` | `rhi`: a thin interface over DirectX 12 (resources, bindless descriptors, barriers, command lists). `assets`: loading on an IO thread, reference counting, hot reload and a registry where each server installs the loaders for its own asset types |
 | Base | `math`, `jobs`, `reflect`, `platform`, `asset_formats` | Math library, thread pool, type registration, window, input, files and time, cooked-format definitions |
-| Core | `core` | Types, log, assert, handles, string IDs, memory, console variables and commands, events |
+| Core | `core` | Types, log, assert, profiling, string IDs, memory, containers and handles, console variables and commands, events, SPSC queue |
 
 Servers sit side by side and never include each other. The systems that connect the world to a server live in that server's bridge module; a bridge may use several servers (drawing physics contacts with the debug draw of `render`), but bridges never include each other. Components that several bridges need, such as transforms, live in `world`. Resources sit below the servers: `assets` knows how to read, count and reload assets but not what a texture or a clip is; `render`, `animation` and `audio` register loaders for their own types.
 

@@ -92,8 +92,8 @@
 <text x="519.0" y="636.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Assert</text>
 <text x="519.0" y="654.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">handler, fatal</text>
 <rect x="592.0" y="618" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
-<text x="653.0" y="636.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Handle&lt;T&gt;</text>
-<text x="653.0" y="654.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">runtime refs</text>
+<text x="653.0" y="636.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Profile</text>
+<text x="653.0" y="654.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">Tracy macros</text>
 <rect x="726.0" y="618" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
 <text x="787.0" y="636.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">StringId</text>
 <text x="787.0" y="654.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">64-bit name hash</text>
@@ -101,17 +101,17 @@
 <text x="251.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Memory</text>
 <text x="251.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">allocators, tags</text>
 <rect x="324.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
-<text x="385.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">CVars</text>
-<text x="385.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">and commands</text>
+<text x="385.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Containers</text>
+<text x="385.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">arrays, maps, pools</text>
 <rect x="458.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
-<text x="519.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Events</text>
-<text x="519.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">typed queues</text>
+<text x="519.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">CVars</text>
+<text x="519.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">and commands</text>
 <rect x="592.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
-<text x="653.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">SPSC queue</text>
-<text x="653.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">lock-free ring</text>
+<text x="653.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Events</text>
+<text x="653.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">typed queues</text>
 <rect x="726.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
-<text x="787.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Profile</text>
-<text x="787.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">Tracy macros</text>
+<text x="787.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">SPSC queue</text>
+<text x="787.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">lock-free ring</text>
 <path d="M251.0 732 L251.0 772" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#arrow)"/>
 <rect x="121.0" y="774" width="260" height="56" rx="6" fill="none" stroke="#8c959f" stroke-width="1" stroke-dasharray="5 4"/>
 <text x="251.0" y="794.0" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle" dominant-baseline="central">Windows (Win32)</text>

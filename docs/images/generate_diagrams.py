@@ -153,11 +153,11 @@ def architecture(theme):
               ("asset_formats", "cooked layouts, no logic", 1, True, P)], 3)]),
         ("Core", "Lowest library", [
             ([("Types", "numeric types", 1, False, T), ("Log", "lock-free sinks", 1, False, T),
-              ("Assert", "handler, fatal", 1, False, T), ("Handle<T>", "runtime refs", 1, False, T),
+              ("Assert", "handler, fatal", 1, False, T), ("Profile", "Tracy macros", 1, False, T),
               ("StringId", "64-bit name hash", 1, False, T)], 5),
-            ([("Memory", "allocators, tags", 1, False, T), ("CVars", "and commands", 1, False, T),
-              ("Events", "typed queues", 1, False, T), ("SPSC queue", "lock-free ring", 1, False, T),
-              ("Profile", "Tracy macros", 1, False, T)], 5)]),
+            ([("Memory", "allocators, tags", 1, False, T), ("Containers", "arrays, maps, pools", 1, False, T),
+              ("CVars", "and commands", 1, False, T), ("Events", "typed queues", 1, False, T),
+              ("SPSC queue", "lock-free ring", 1, False, T)], 5)]),
     ]
 
     def height(nrows, extra=0):

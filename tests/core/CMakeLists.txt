@@ -10,6 +10,9 @@ engine_add_tests(core
         handle_pool_tests.cpp
         ref_pool_tests.cpp
         dense_array_tests.cpp
+        allocator_tests.cpp
+        array_tests.cpp
+        hash_map_tests.cpp
         framework_selftests.cpp)
 
 add_test(NAME core_tests.selftest.exit_code

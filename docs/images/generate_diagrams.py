@@ -203,55 +203,66 @@ def architecture(theme):
 # ---------------------------------------------------------------- core
 
 def core(theme):
-    svg = Svg(theme, 698, "Aurora core layer",
-              "Foundations, the memory stack and the planned configuration and messaging modules of "
-              "the core layer. Arrows mean 'built on'.")
+    svg = Svg(theme, 856, "Aurora core layer",
+              "Foundations, the containers that own objects, the memory stack that provides bytes, and the "
+              "planned configuration and messaging modules. Arrows mean 'built on'.")
     x0, x1 = 20, WIDTH - 20
     inner0, inner1 = x0 + 16, x1 - 16
     iw = inner1 - inner0
-
-    svg.panel(x0, 20, x1 - x0, 104, "Foundations")
-    row(svg, inner0, iw, 56, 54, [("Types", "u8 .. f64, size literals"), ("Log", "lock-free sinks"),
-                                  ("Assert", "handler, fatal"), ("Handle<T>", "index + generation"),
-                                  ("StringId", "64-bit name hash")])
-
-    svg.panel(x0, 140, x1 - x0, 376, "Memory", "Every allocation has an owner and a tag")
     gap = 14
     cw = (iw - 4 * gap) / 5
     cols = [inner0 + i * (cw + gap) for i in range(5)]
     mid = [c + cw / 2 for c in cols]
     ch = 54
 
-    y_top, y_alloc, y_buf, y_vm, y_rep = 196, 278, 360, 442, 476
+    svg.panel(x0, 20, x1 - x0, 104, "Foundations")
+    row(svg, inner0, iw, 56, 54, [("Types", "u8 .. f64, size literals"), ("Log", "lock-free sinks"),
+                                  ("Assert", "handler, fatal"), ("Handle<T>", "index + generation"),
+                                  ("StringId", "64-bit name hash")])
 
-    svg.chip(cols[2], y_top, cw, ch, "RefPool<T>", "shared assets only", "teal")
-    svg.chip(cols[4], y_top, cw, ch, "Global new/delete", "safety net, General", "teal")
-    allocs = [("Arena", "marks, scratch, ring"), ("Pool", "fixed-size blocks"),
-              ("HandlePool<T>", "generations"), ("DenseArray<T>", "swap-remove"),
-              ("Heap", "AURORA_ALLOC + tag")]
-    for c, (t, s) in zip(cols, allocs):
-        svg.chip(c, y_alloc, cw, ch, t, s, "teal")
-    for i in (2, 4):
-        svg.arrow(f"M{mid[i]} {y_top + ch} L{mid[i]} {y_alloc - 3}")
-    for i in range(5):
-        svg.arrow(f"M{mid[i]} {y_alloc + ch} L{mid[i]} {y_buf - 3}")
+    y_c = 196
+    svg.panel(x0, 140, x1 - x0, 126, "Containers", "Own objects of one type; chosen by how they are accessed")
+    containers = [("Array<T>", "moves on growth"), ("HashMap<K, V>", "open addressing"),
+                  ("DenseArray<T>", "stable addresses"), ("HandlePool<T>", "generations"),
+                  ("RefPool<T>", "shared assets only")]
+    for c, (t, sub) in zip(cols, containers):
+        svg.chip(c, y_c, cw, ch, t, sub, "purple")
+    svg.arrow(f"M{cols[4] - 3} {y_c + ch / 2} L{cols[3] + cw + 3} {y_c + ch / 2}")
 
-    vb_w = cols[3] + cw - cols[0]
-    svg.chip(cols[0], y_buf, vb_w, ch, "VirtualBuffer", "reserve once, commit in place, the base address never moves", "teal")
-    svg.chip(cols[4], y_buf, cw, ch, "mimalloc", "general-purpose heap", "teal")
-    vmid = cols[0] + vb_w / 2
-    y_vm = y_buf + ch + 28
+    y_a, y_b, y_buf, y_vm = 338, 420, 510, 592
+    hb = 62
+    svg.panel(x0, 282, x1 - x0, 380, "Memory")
+    svg.chip(cols[0], y_a, 2 * cw + gap, ch, "Allocator", "heap or arena, chosen at construction", "teal")
+    svg.chip(cols[0], y_b, cw, hb, "Heap", "AURORA_ALLOC + tag", "teal", sub2="global new: General")
+    svg.chip(cols[1], y_b, cw, hb, "Arena", "marks, scratch, ring", "teal")
+    svg.chip(cols[4], y_b, cw, hb, "Pool", "fixed-size raw blocks", "teal")
+
+    vb_x, vb_w = cols[1], cols[4] + cw - cols[1]
+    svg.chip(cols[0], y_buf, cw, ch, "mimalloc", "general-purpose heap", "teal")
+    svg.chip(vb_x, y_buf, vb_w, ch, "VirtualBuffer", "reserve once, commit in place, the base address never moves", "teal")
+    svg.chip(cols[0], y_vm, cw, ch, "Memory report", "per-tag leaks at shutdown", "teal")
+    svg.chip(vb_x, y_vm, vb_w, ch, "vm:: (Win32)", "VirtualAlloc and VirtualFree: the only OS code in core", "teal")
+
+    for i in (0, 1):
+        svg.arrow(f"M{mid[i]} {y_c + ch} L{mid[i]} {y_a - 3}")
+        svg.arrow(f"M{mid[i]} {y_a + ch} L{mid[i]} {y_b - 3}")
+    for i in (2, 3):
+        svg.arrow(f"M{mid[i]} {y_c + ch} L{mid[i]} {y_buf - 3}")
+    for i in (1, 4):
+        svg.arrow(f"M{mid[i]} {y_b + hb} L{mid[i]} {y_buf - 3}")
+    svg.arrow(f"M{mid[0]} {y_b + hb} L{mid[0]} {y_buf - 3}")
+    vmid = vb_x + vb_w / 2
     svg.arrow(f"M{vmid} {y_buf + ch} L{vmid} {y_vm - 3}")
-    svg.chip(cols[0], y_vm, vb_w, ch, "vm:: (Win32)", "VirtualAlloc and VirtualFree: the only OS code in core", "teal")
-    svg.chip(cols[4], y_vm, cw, ch, "Memory report", "per-tag leaks at shutdown", "teal")
 
-    svg.panel(x0, 532, x1 - x0, 112, "Configuration, messaging and profiling")
-    row(svg, inner0, iw, 568, 58, [("CVars and commands", "registered by modules"),
+    svg.panel(x0, 678, x1 - x0, 112, "Configuration, messaging and profiling")
+    row(svg, inner0, iw, 714, 58, [("CVars and commands", "registered by modules"),
                                    ("EventQueue, Delegate", "double-buffered events"),
                                    ("SpscQueue", "IO and audio threads"),
                                    ("Profile macros", "Tracy in Development")])
-    svg.text(x0, 668, "Arrows mean “built on”. Arena, Pool, HandlePool and DenseArray grow "
-             "inside one reservation, so pointers never move.", 12, 400, svg.t["muted"])
+    svg.text(x0, 814, "Arrows mean “built on”. Containers own objects; memory provides bytes, and every "
+             "allocation has an owner and a tag.", 12, 400, svg.t["muted"])
+    svg.text(x0, 832, "Containers on a VirtualBuffer never move their elements; Array and HashMap move them "
+             "when they grow.", 12, 400, svg.t["muted"])
     return svg
 
 

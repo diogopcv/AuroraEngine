@@ -58,8 +58,8 @@ Two consequences:
 | You need | Use |
 |---|---|
 | A variable-size block owned by an engine system | `AURORA_ALLOC` with the system's tag |
-| A standard container inside an engine system | It works and is counted, but under `General`. Tagged containers are an open question |
-| One object with a constructor and its own lifetime | Usually a [pool](pools.md) or a member of its owner, not `new T` |
+| A standard container inside an engine system | It works and is counted, but under `General`. Engine code uses [`Array` and `HashMap`](../containers/array-hash-map.md) with the owner's tag |
+| One object with a constructor and its own lifetime | A member of its owner, or a [container](../containers/README.md) such as `HandlePool`; not `new T` |
 | Temporary memory | [`scratch()`](arena.md#scratch-arenas), never the heap |
 
 ## Debug callsite registry
@@ -101,4 +101,4 @@ Unreal uses its own binned allocators at runtime (the editor uses mimalloc) and 
 
 ## Status
 
-Implemented. Deferred: level heaps (destroy everything a level allocated at once, using mimalloc heaps), per-tag budgets, tagged standard containers.
+Implemented. Deferred: level heaps (destroy everything a level allocated at once, using mimalloc heaps), per-tag budgets.

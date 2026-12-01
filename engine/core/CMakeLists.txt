@@ -20,6 +20,7 @@ engine_add_layer(core
     SOURCES
         src/log.cpp
         src/assert.cpp
+        src/memory/allocator.cpp
         src/memory/arena.cpp
         src/memory/heap.cpp
         src/memory/memory_report.cpp
@@ -30,15 +31,19 @@ engine_add_layer(core
         include/core/log.h
         include/core/assert.h
         include/core/handle.h
+        include/core/hash.h
+        include/core/containers/array.h
+        include/core/containers/dense_array.h
+        include/core/containers/handle_pool.h
+        include/core/containers/ref_pool.h
+        include/core/containers/hash_map.h
         include/core/memory/align.h
+        include/core/memory/allocator.h
         include/core/memory/arena.h
-        include/core/memory/dense_array.h
-        include/core/memory/handle_pool.h
         include/core/memory/heap.h
         include/core/memory/memory_report.h
         include/core/memory/memory_tag.h
         include/core/memory/pool.h
-        include/core/memory/ref_pool.h
         include/core/memory/virtual_buffer.h
         include/core/memory/virtual_memory.h
 )

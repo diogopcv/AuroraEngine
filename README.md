@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation), step 1: the core layer. Build system, logging, assertions, unit tests and the memory infrastructure (virtual memory, heap, arenas, pools, handles, reference counting, dense arrays, leak reports) are in place. Next: console variables and events. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation), step 1: the core layer. Build system, logging, assertions, unit tests and the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports) and the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting) are in place. Next: console variables and events. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -91,7 +91,8 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 | Area | Guide |
 |---|---|
 | Types, logging, assertions | [types](docs/core/types.md) · [logging](docs/core/logging.md) · [assertions](docs/core/assertions.md) |
-| Memory | [Choosing an allocator](docs/core/memory/README.md): [virtual memory](docs/core/memory/virtual-memory.md) · [heap](docs/core/memory/heap.md) · [arena](docs/core/memory/arena.md) · [pools and handles](docs/core/memory/pools.md) · [reference counting](docs/core/memory/ref-pool.md) · [dense array](docs/core/memory/dense-array.md) · [memory report](docs/core/memory/memory-report.md) |
+| Memory | [Choosing an allocator](docs/core/memory/README.md): [virtual memory](docs/core/memory/virtual-memory.md) · [heap](docs/core/memory/heap.md) · [arena](docs/core/memory/arena.md) · [pool](docs/core/memory/pool.md) · [allocator](docs/core/memory/allocator.md) · [memory report](docs/core/memory/memory-report.md) |
+| Containers | [Choosing a container](docs/core/containers/README.md): [array and hash map](docs/core/containers/array-hash-map.md) · [dense array](docs/core/containers/dense-array.md) · [handles and handle pool](docs/core/containers/handle-pool.md) · [reference counting](docs/core/containers/ref-pool.md) |
 
 ## Repository layout
 
@@ -101,7 +102,7 @@ AuroraEngine/
 ├── cmake/                 Build helpers: flags, precompiled header, engine_add_layer(), engine_add_executable()
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
-│   ├── core/              Types, logging, assertions, memory
+│   ├── core/              Types, logging, assertions, memory, containers
 │   └── platform/          Placeholder (step 2)
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS

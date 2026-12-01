@@ -1,7 +1,7 @@
 # Reference counting: RefPool and Ref
 
 ```cpp
-#include "core/memory/ref_pool.h"
+#include "core/containers/ref_pool.h"
 
 RefPool<Texture> textures(1024, MemoryTag::Core);
 

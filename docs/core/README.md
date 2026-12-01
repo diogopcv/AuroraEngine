@@ -1,6 +1,6 @@
 # Core layer
 
-`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, and later console variables and events.
+`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, and later console variables and events.
 
 ```
 engine/core/
@@ -9,7 +9,9 @@ engine/core/
 │   ├── log.h              AURORA_LOG_*
 │   ├── assert.h           AURORA_ASSERT, AURORA_FATAL, AURORA_UNREACHABLE
 │   ├── handle.h           Handle<T>
-│   └── memory/            allocators, tags, report
+│   ├── hash.h             key hashes for HashMap
+│   ├── containers/        typed storage: Array, HashMap, DenseArray, HandlePool, RefPool
+│   └── memory/            bytes: virtual memory, heap, arena, pool, Allocator, tags, report
 └── src/
     ├── log.cpp, assert.cpp
     ├── memory/            allocator implementations
@@ -20,7 +22,7 @@ engine/core/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/core-dark.svg">
-  <img alt="The core layer: foundations, the memory stack from RefPool down to virtual memory, and configuration and messaging" src="../images/core-light.svg" width="100%">
+  <img alt="The core layer: foundations, containers, the memory stack from the allocator down to virtual memory, and configuration and messaging" src="../images/core-light.svg" width="100%">
 </picture>
 
 
@@ -29,7 +31,8 @@ engine/core/
 | Types | `core/types.h` | [types.md](types.md) |
 | Logging | `core/log.h` | [logging.md](logging.md) |
 | Assertions | `core/assert.h` | [assertions.md](assertions.md) |
-| Memory | `core/memory/*.h`, `core/handle.h` | [memory/README.md](memory/README.md) |
+| Memory (allocators) | `core/memory/*.h` | [memory/README.md](memory/README.md) |
+| Containers | `core/containers/*.h`, `core/handle.h`, `core/hash.h` | [containers/README.md](containers/README.md) |
 | String IDs | — | Planned (1.11) |
 | Console variables and commands | — | Planned (1.11) |
 | Events | — | Planned (1.12) |
@@ -47,6 +50,6 @@ engine/core/
 | Logging | Any thread. Sinks are added by the main thread only |
 | Assertions | Any thread. The assert handler is set by the main thread before other threads start |
 | Heap | Any thread |
-| `VirtualBuffer`, `Arena`, `Pool`, `HandlePool`, `DenseArray` | One owner, on its thread |
+| `VirtualBuffer`, `Arena`, `Pool`, and every container | One owner, on its thread; a container on an arena stays on the arena's thread |
 | Scratch arenas | One pair per thread |
 | `Ref<T>` copies and destruction | Any thread; the owner of the `RefPool` creates, mutates and collects |

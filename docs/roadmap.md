@@ -5,7 +5,7 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 ## Rules
 
 1. **Do not skip from the triangle straight to the RHI.** Write the concrete DirectX 12 triangle first, then extract the abstraction from working code.
-2. **Do not optimize before stage 6.** Simple, correct code first. The profiler (Tracy) goes in early as a measuring tool; optimizations come only after it shows the bottleneck. Dedicated threads (render, IO, audio) are architectural boundaries, not optimizations: they arrive at steps 8, 9 and 17.
+2. **Decide structure early; tune locally with measurements.** An optimization that changes an API, a data layout, or an ownership or threading contract is designed together with its system, at the latest before its first consumer, because doing it later means changing every caller. It may rest on an analysis instead of a measurement when the cost is bounded and computable. An optimization that stays inside one implementation waits until the profiler (Tracy, in early as a measuring tool) or a memory report shows the need. Simple, correct code first in both cases. Dedicated threads (render, IO, audio) are architectural boundaries, not optimizations: they arrive at steps 8, 9 and 17.
 3. **Return to lower layers when needed, not before.**
 4. **Closed scope per step.** Extensions are listed and deferred.
 5. **Order by first user, not by layer.** A lower-layer system gets its first version when something above needs it. Contracts that make later changes cheap are decided early: systems declare which components they read and write from step 7; simulation updates are functions over ranges of dense arrays without global state; components are plain data that reference other objects only through handles.
@@ -25,6 +25,7 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 | 1.8 | `RefPool` and `Ref` | The last `Ref` frees the object; a multithreaded copy stress test keeps counts correct | Done |
 | 1.9 | `DenseArray` | Swap-remove keeps it dense; one million elements without reallocation | Done |
 | 1.10 | Shutdown report | A clean sandbox exit reports zero live bytes; an injected leak is reported | Done |
+| 1.11a | Containers and allocators: `Array<T>`, `HashMap<K, V>` on an `Allocator` (heap or arena), headers split into containers and memory, debugger views | Heap memory is counted under the owner's tag with the callsite; containers on an arena allocate nothing from the heap and a rewound arena under a live container asserts; random inserts and erases match `std::unordered_map`; element lifetimes balance; the debugger shows elements and entries | Done |
 | 1.11 | String IDs, console variables and commands | `"name"_sid` hashes at compile time; variables registered explicitly by their module and set from a config file, the command line and code; queued writes applied at frame start | Next |
 | 1.12 | `EventQueue` and `Delegate` | Events written in one phase are read in the next; stale subscription handles are detected | |
 
@@ -33,7 +34,7 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 | # | Step | Scope | Done when |
 |---|---|---|---|
 | **Stage 1** | **Foundation** | | |
-| 1 | Build and core | Sub-steps 1.1–1.12 | All sub-steps done |
+| 1 | Build and core | Sub-steps 1.1–1.12 (with 1.11a) | All sub-steps done |
 | 2 | Platform and engine loop | Win32 window (per-monitor DPI), input (scancodes, Raw Input) with action bindings, files (UTF-8 paths), raw time; platform events into event queues; `app::Engine` owning the systems, with the game clock and the fixed-step loop; Tracy instrumentation; crash handler with minidumps; a Development build configuration | The window resizes and handles DPI changes; input actions are logged; the step counter matches game time, including scale and pause; Tracy shows frames and zones; a forced crash writes a minidump and flushes the log; shutdown runs in reverse order and reports no leaks |
 | 3 | Math | Documented conventions; vectors, matrices, quaternions, transforms; camera helpers with reversed-Z projection | Unit tests pass, including comparisons with DirectXMath |
 | **Stage 2** | **First image** | | |
@@ -64,6 +65,7 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 | Tests | doctest, assert handler, `CHECK_ASSERTS` | Death tests (a child process) |
 | Logging | Synchronous sinks | Asynchronous logging, only if the profiler shows contention |
 | Memory | Single-owner allocators, per-thread scratch | Concurrent allocators for jobs (step 17), level heaps, `trim()` |
+| Containers | `Array`, `HashMap` on the heap or an arena | Level-heap source, inline storage, growing in place on an arena, raw-copy relocation, `HashSet`, an engine string type |
 | Console | Variables, commands, config, ImGui window | Scripting |
 | Render thread | Frame packets, inline mode at startup | Switching at runtime, a separate submission thread |
 | IO | One thread, blocking reads | Overlapped IO, priorities, cancellation |

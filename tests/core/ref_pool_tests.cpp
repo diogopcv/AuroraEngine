@@ -1,6 +1,6 @@
 #include "test/aurora_test.h"
 
-#include "core/memory/ref_pool.h"
+#include "core/containers/ref_pool.h"
 
 #include <atomic>
 #include <new>

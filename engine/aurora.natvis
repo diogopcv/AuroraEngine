@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Visual Studio debugger views for engine types. Linked into every engine executable. -->
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+  <Type Name="aurora::Allocator">
+    <DisplayString Condition="kind_ == aurora::Allocator::Kind::Arena">arena [{tag_}]</DisplayString>
+    <DisplayString>heap [{tag_}]</DisplayString>
+  </Type>
+
+  <Type Name="aurora::Handle&lt;*&gt;">
+    <DisplayString Condition="generation == 0">invalid</DisplayString>
+    <DisplayString>{{ index={index} generation={generation} }}</DisplayString>
+  </Type>
+
+  <Type Name="aurora::Array&lt;*&gt;">
+    <DisplayString>{{ size={size_} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">size_</Item>
+      <Item Name="[capacity]" ExcludeView="simple">capacity_</Item>
+      <Item Name="[tag]" ExcludeView="simple">allocator_.tag_</Item>
+      <Item Name="[source]" ExcludeView="simple">allocator_.kind_</Item>
+      <ArrayItems>
+        <Size>size_</Size>
+        <ValuePointer>data_</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <Type Name="aurora::DenseArray&lt;*&gt;">
+    <DisplayString>{{ size={size_} capacity={capacity_} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">size_</Item>
+      <Item Name="[capacity]" ExcludeView="simple">capacity_</Item>
+      <Item Name="[tag]" ExcludeView="simple">buffer_.tag_</Item>
+      <ArrayItems>
+        <Size>size_</Size>
+        <ValuePointer>($T1*)buffer_.base_</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <Type Name="aurora::HashMap&lt;*,*&gt;">
+    <DisplayString>{{ size={size_} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">size_</Item>
+      <Item Name="[capacity]" ExcludeView="simple">capacity_</Item>
+      <Item Name="[tag]" ExcludeView="simple">allocator_.tag_</Item>
+      <Item Name="[source]" ExcludeView="simple">allocator_.kind_</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="0" />
+        <Loop>
+          <Break Condition="i == capacity_" />
+          <If Condition="states_[i] != 0">
+            <Item Name="[{keys_[i]}]">values_[i]</Item>
+          </If>
+          <Exec>i++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+</AutoVisualizer>

@@ -93,7 +93,7 @@ engine_add_executable(editor
     DEPS    aurora::core aurora::render)
 ```
 
-`engine_add_executable()` also links `aurora::new_delete`, the replacement global `new` and `delete` that route through the engine heap. See [Heap](core/memory/heap.md#global-new-and-delete).
+`engine_add_executable()` also links `aurora::new_delete`, the replacement global `new` and `delete` that route through the engine heap. See [Heap](core/memory/heap.md#global-new-and-delete). With MSVC it embeds `engine/aurora.natvis`, the debugger views for engine types (see [Array and HashMap](core/containers/array-hash-map.md#debugging)), in the executable's PDB: the Visual Studio generator does it for the `.natvis` source, and the Ninja presets pass `/NATVIS` to the linker. Editing the file relinks the executables.
 
 ## Third-party libraries
 

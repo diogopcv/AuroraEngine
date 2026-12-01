@@ -1,7 +1,7 @@
 #include "test/aurora_test.h"
 
 #include "core/handle.h"
-#include "core/memory/handle_pool.h"
+#include "core/containers/handle_pool.h"
 
 #include <string>
 #include <type_traits>

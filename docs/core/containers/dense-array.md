@@ -1,7 +1,7 @@
 # Dense array
 
 ```cpp
-#include "core/memory/dense_array.h"
+#include "core/containers/dense_array.h"
 
 DenseArray<Particle> particles(1'000'000, MemoryTag::Core);
 particles.push_back(x, y, life);        // constructed in place
@@ -31,7 +31,7 @@ The array stays dense, but **the order changes**. That is fine for data whose or
 
 ### Growing in place
 
-A `DenseArray` is built on a [`VirtualBuffer`](virtual-memory.md): it reserves its maximum size and commits 64 KB at a time. Unlike a `std::vector`, growing never moves the elements, so pointers and spans stay valid while elements are added.
+A `DenseArray` is built on a [`VirtualBuffer`](../memory/virtual-memory.md): it reserves its maximum size and commits 64 KB at a time. Unlike a `std::vector`, growing never moves the elements, so pointers and spans stay valid while elements are added. [`Array<T>`](array-hash-map.md) is the opposite trade-off: no maximum, but growing moves the elements.
 
 | | `std::vector` | `DenseArray` |
 |---|---|---|
@@ -81,7 +81,7 @@ Bevy and Unity DOTS store components in contiguous columns per type and remove b
 
 ## Implementation notes
 
-- `core/include/core/memory/dense_array.h` (header only).
+- `core/include/core/containers/dense_array.h` (header only).
 - Elements are constructed with `T(args...)`, so plain structures without constructors can be filled from their fields.
 - Tests: `tests/core/dense_array_tests.cpp` (swap-remove order, one million elements with a stable base, non-trivial elements, `clear`, bounds asserts, tag counters, four threads writing disjoint ranges).
 

@@ -31,6 +31,10 @@ public:
     // Uninitialized memory. Fatal past the reservation or when out of memory.
     [[nodiscard]] void* push(usize size, usize alignment = default_alignment);
 
+    // Grows the last pushed block in place: true when `block` of `old_size` bytes ends at the
+    // current position, false (and nothing changes) otherwise. Fatal past the reservation.
+    [[nodiscard]] bool try_extend(void* block, usize old_size, usize new_size);
+
     template <typename T>
     [[nodiscard]] T* push_array(usize count) {
         static_assert(std::is_trivially_destructible_v<T>, "arenas never run destructors");
@@ -50,7 +54,17 @@ public:
     usize     high_water() const { return high_water_; }
     MemoryTag tag() const { return buffer_.tag(); }
 
+    // True when [ptr, ptr + size) lies in memory pushed and not yet rewound.
+    // Works for any pointer, including one from another arena or the heap.
+    bool is_live(const void* ptr, usize size) const {
+        const uptr address = reinterpret_cast<uptr>(ptr);
+        const uptr base    = reinterpret_cast<uptr>(buffer_.data());
+        return address >= base && size <= position_ && address - base <= position_ - size;
+    }
+
 private:
+    void advance_to(usize end);
+
     VirtualBuffer buffer_;
     usize         position_   = 0;
     usize         high_water_ = 0;

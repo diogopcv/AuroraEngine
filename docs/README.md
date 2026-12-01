@@ -26,10 +26,14 @@ The lowest layer. Everything else builds on it. Overview: [core/README.md](core/
 | [Virtual memory](core/memory/virtual-memory.md) | Reserve and commit, `VirtualBuffer` | Implemented |
 | [Heap](core/memory/heap.md) | mimalloc, `AURORA_ALLOC`, global `new`/`delete`, Debug callsite tracking | Implemented |
 | [Arena](core/memory/arena.md) | Linear allocation, marks, scratch arenas, the frame ring | Implemented |
-| [Pools and handles](core/memory/pools.md) | `Pool`, `Handle<T>`, `HandlePool<T>` | Implemented |
-| [Reference counting](core/memory/ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release | Implemented |
-| [Dense array](core/memory/dense-array.md) | `DenseArray<T>`, swap-remove | Implemented |
+| [Pool](core/memory/pool.md) | Fixed-size raw blocks | Implemented |
+| [Allocator](core/memory/allocator.md) | Where a container's bytes come from: the tagged heap or an arena | Implemented |
 | [Memory report](core/memory/memory-report.md) | Leak report, shutdown report | Implemented |
+| [Containers: choosing a container](core/containers/README.md) | Which container to use for what; where its bytes come from | Implemented |
+| [Array and HashMap](core/containers/array-hash-map.md) | `Array<T>`, `HashMap<K, V>`, key hashes, debugger views | Implemented |
+| [Dense array](core/containers/dense-array.md) | `DenseArray<T>`, swap-remove | Implemented |
+| [Handles and HandlePool](core/containers/handle-pool.md) | `Handle<T>`, `HandlePool<T>` | Implemented |
+| [Reference counting](core/containers/ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release | Implemented |
 | String IDs | `StringId`, compile-time name hashes | Planned (1.11) |
 | CVars and commands | Console variables, commands, config | Planned (1.11) |
 | Events | `EventQueue`, `Delegate` | Planned (1.12) |

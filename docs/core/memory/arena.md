@@ -43,6 +43,8 @@ public:
 
     Arena(usize reserve_bytes, MemoryTag tag);  // fatal if the address space is exhausted
     [[nodiscard]] void* push(usize size, usize alignment = default_alignment);
+    [[nodiscard]] bool  try_extend(void* block, usize old_size, usize new_size);   // grow the last push in place
+    bool is_live(const void* ptr, usize size) const;   // [ptr, ptr + size) pushed and not rewound
     template <typename T> [[nodiscard]] T* push_array(usize count);
     ArenaMark mark() const;
     void rewind(ArenaMark mark);
@@ -116,7 +118,7 @@ frames.advance();   // after the GPU fence says that arena's frame is finished
 
 | Use an arena when | Use something else when |
 |---|---|
-| Everything allocated is freed together | Objects are freed one by one ([pools](pools.md)) |
+| Everything allocated is freed together | Blocks are freed one by one ([pool](pool.md)) or objects are destroyed one by one ([HandlePool](../containers/handle-pool.md)) |
 | The data lives for a scope, a frame or a load | The lifetime is arbitrary ([heap](heap.md)) |
 | The types are trivially destructible | Objects need their destructors to run |
 
@@ -128,6 +130,7 @@ frames.advance();   // after the GPU fence says that arena's frame is finished
 - **`reset` and `rewind` keep the pages committed**, so a frame arena reuses the same memory every frame.
 - **Alignment** applies to the absolute address, so any power of two works. A non-power-of-two alignment asserts and falls back to 16 bytes.
 - **Rewinding forward asserts** and leaves the arena unchanged.
+- **`try_extend` grows only the last push.** It returns `true` and moves the position when `block` of `old_size` bytes ends exactly at the current position, and `false` without changing anything otherwise (including when something was pushed after it). Growing past the reservation is fatal, as with `push`; shrinking asserts. `Array` uses it, so a list built on an arena with nothing pushed in between never moves and wastes nothing.
 - **One owner, no synchronization.** Scratch arenas are `thread_local`.
 
 ## Pitfalls and advice
@@ -144,9 +147,10 @@ Unity's TLS stack allocator (per thread, LIFO, `Allocator.Temp`) and Unreal's `F
 ## Implementation notes
 
 - `core/include/core/memory/arena.h`, `core/src/memory/arena.cpp`.
+- `is_live` and `try_extend` compare addresses as integers (`uptr`), as `push` already does, so a pointer from the heap or another arena gives a defined `false`; comparing or subtracting pointers into different objects would be unspecified or undefined.
 - Arenas are neither copyable nor movable, so a moved-from arena can never keep a stale position. `ArenaRing` constructs its arenas in place.
 - The constructor reserves and is fatal on failure. `VirtualBuffer` reports failure instead, but an arena already treats exhaustion as fatal.
-- Tests: `tests/core/arena_tests.cpp` (alignment, commit chunks, mark and rewind, `0xDD` fill, high water, asserts, tag counters, `ArenaScope`, scratch reuse and conflict, scratch per thread, `ArenaRing`).
+- Tests: `tests/core/arena_tests.cpp` (alignment, commit chunks, mark and rewind, `0xDD` fill, high water, asserts, tag counters, `ArenaScope`, scratch reuse and conflict, scratch per thread, `ArenaRing`); `tests/core/allocator_tests.cpp` covers `try_extend` and `is_live`.
 
 ## Status
 

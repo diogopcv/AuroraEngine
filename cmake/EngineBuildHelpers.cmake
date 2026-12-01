@@ -72,6 +72,17 @@ function(engine_add_executable name)
     target_link_libraries(${name} PRIVATE ${ARG_DEPS} aurora::new_delete)
     engine_configure_target(${name})
 
+    # Debugger views for engine types, embedded in the PDB. The Visual Studio generator does it for
+    # .natvis sources; other generators (Ninja) ignore them, so the linker gets /NATVIS directly.
+    if(MSVC)
+        get_filename_component(natvis "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../engine/aurora.natvis" ABSOLUTE)
+        target_sources(${name} PRIVATE "${natvis}")
+        if(NOT CMAKE_GENERATOR MATCHES "Visual Studio")
+            target_link_options(${name} PRIVATE "/NATVIS:${natvis}")
+            set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${natvis}")
+        endif()
+    endif()
+
     # In Visual Studio, it runs from the executable folder.
     set_target_properties(${name} PROPERTIES
         VS_DEBUGGER_WORKING_DIRECTORY $<TARGET_FILE_DIR:${name}>)

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "core/assert.h"
+#include "core/containers/handle_pool.h"
 #include "core/handle.h"
 #include "core/memory/align.h"
-#include "core/memory/handle_pool.h"
 #include "core/memory/memory_tag.h"
 #include "core/memory/virtual_buffer.h"
 #include "core/types.h"

@@ -80,6 +80,16 @@ To check that an allocation happened, call `::operator new` or `heap::alloc` dir
 
 Concurrent code gets stress tests: several threads repeat the operation many times, and the test checks invariants at the end (counts add up, each destructor ran exactly once). ThreadSanitizer is not available with MSVC; during development, the concurrent suites are also run with ThreadSanitizer in a separate Linux build that is not part of the repository.
 
+## Benchmarks
+
+A benchmark is a test case marked `* doctest::skip()`, so normal runs and CTest skip it, and it reports its timings with `MESSAGE`. Run it by hand in an optimized build:
+
+```
+core_tests --no-skip --test-case="benchmark*"
+```
+
+Benchmarks compare against a reference (for example the standard library), take the best of several runs on fresh data so neither side pays first-touch page faults alone, and never fail on a timing.
+
 ## Adding tests for a layer
 
 Each layer has one test executable, created by `engine_add_tests()`:

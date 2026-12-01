@@ -28,17 +28,45 @@ void* Arena::push(usize size, usize alignment) {
                      memory_tag_name(tag()), capacity, position_, size, alignment);
     }
 
-    const usize end = start + size;
+    advance_to(start + size);
+    return buffer_.data() + start;
+}
+
+bool Arena::try_extend(void* block, usize old_size, usize new_size) {
+    AURORA_ASSERT(new_size >= old_size, "try_extend cannot shrink: {} bytes to {}", old_size, new_size);
+    if (block == nullptr || new_size < old_size) {
+        return false;
+    }
+    // Integers, not pointers: `block` may come from anywhere, and comparing or subtracting pointers
+    // into different objects is unspecified or undefined.
+    const uptr address = reinterpret_cast<uptr>(block);
+    const uptr base    = reinterpret_cast<uptr>(buffer_.data());
+    if (address < base || address - base > position_) {
+        return false;
+    }
+    const usize start = static_cast<usize>(address - base);
+    if (old_size != position_ - start) {
+        return false;
+    }
+
+    const usize capacity = buffer_.capacity();
+    if (new_size > capacity - start) {
+        AURORA_FATAL("arena [{}] exhausted: capacity {} bytes, used {}, extending a block of {} to {}",
+                     memory_tag_name(tag()), capacity, position_, old_size, new_size);
+    }
+    advance_to(start + new_size);
+    return true;
+}
+
+void Arena::advance_to(usize end) {
     if (end > buffer_.committed()) {
-        const usize target = std::min(align_up(end, commit_chunk), capacity);
+        const usize target = std::min(align_up(end, commit_chunk), buffer_.capacity());
         if (!buffer_.ensure_committed(target)) {
             AURORA_FATAL("arena [{}] out of memory: could not commit {} bytes", memory_tag_name(tag()), target);
         }
     }
-
     position_   = end;
     high_water_ = std::max(high_water_, end);
-    return buffer_.data() + start;
 }
 
 void Arena::rewind(ArenaMark mark) {

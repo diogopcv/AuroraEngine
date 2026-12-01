@@ -1,13 +1,13 @@
-# Pools and handles
+# Handles and HandlePool
 
-Two allocators for objects of one size that are freed one by one:
+`HandlePool<T>` is the container for objects that other systems refer to: it constructs and destroys objects of type `T` in fixed slots and hands out a `Handle<T>`, an index plus a generation, instead of a pointer. A handle to a destroyed object is detected.
 
-| | `Pool` | `HandlePool<T>` |
+| | `HandlePool<T>` | [`Pool`](../memory/pool.md) |
 |---|---|---|
-| Referenced by | A pointer | A `Handle<T>`: index and generation |
-| Holds | Raw blocks of a fixed size | Objects of type `T`, constructed and destroyed |
-| Detects stale references | No | Yes |
-| Use for | Internal structures of one system (tree nodes, job descriptors) | Anything referenced from outside: server resources such as meshes, textures, rigid bodies, voices |
+| Kind | Container: owns objects of type `T` | Allocator: hands out raw blocks |
+| Referenced by | A `Handle<T>`: index and generation | A pointer |
+| Detects stale references | Yes | No |
+| Use for | Anything referenced from outside: server resources such as meshes, textures, rigid bodies, voices | Internal structures of one system (tree nodes, job descriptors) |
 
 ## Handle\<T\>
 
@@ -47,7 +47,7 @@ create("tree"): slot 3 reused, generation 2
 ## HandlePool
 
 ```cpp
-#include "core/memory/handle_pool.h"
+#include "core/containers/handle_pool.h"
 
 HandlePool<Mesh> meshes(4096, MemoryTag::Core);
 Handle<Mesh> cube = meshes.create(36, 12);   // constructor arguments
@@ -76,7 +76,7 @@ public:
 
 ### How it works
 
-Two parallel arrays, each in a [`VirtualBuffer`](virtual-memory.md):
+Two parallel arrays, each in a [`VirtualBuffer`](../memory/virtual-memory.md):
 
 ```
 objects:  [ T0 ][ T1 ][ T2 ][ T3 ] ...        sizeof(T) each
@@ -94,60 +94,17 @@ free list: head -> 2 -> 0 -> end
 - **`get` with a stale or invalid handle returns `nullptr`.** That is an expected situation (another system destroyed the object), not an error.
 - **`destroy` with a stale handle asserts** and does nothing: destroying twice is a bug.
 - **Destroying the pool with live objects asserts** with the count, then destroys them so nothing leaks.
-- **No `create` or `destroy` inside `for_each`** (asserted). To destroy while iterating, collect handles into a [scratch arena](arena.md#scratch-arenas) and destroy after the loop.
+- **No `create` or `destroy` inside `for_each`** (asserted). To destroy while iterating, collect handles into a [scratch arena](../memory/arena.md#scratch-arenas) and destroy after the loop.
 - **A full pool is fatal.** The owner chooses `max_objects`.
 - **Addresses are stable**: an object never moves while it is alive.
 - **One owner.** Reads from other threads are safe in a phase where nobody creates or destroys.
-
-## Pool
-
-```cpp
-#include "core/memory/pool.h"
-
-Pool nodes(sizeof(Node), alignof(Node), 100'000, MemoryTag::Core);
-void* block = nodes.alloc();
-Node* node  = new (block) Node{};   // the pool hands out raw memory
-...
-node->~Node();
-nodes.free(node);
-```
-
-```cpp
-class Pool {                                    // one owner; not copyable or movable
-public:
-    Pool(usize block_size, usize block_alignment, usize max_blocks, MemoryTag tag);
-    ~Pool();                                    // asserts if blocks are still live
-    [[nodiscard]] void* alloc();
-    void free(void* block);
-    usize live_count() const; usize capacity() const; usize block_size() const; usize stride() const;
-};
-```
-
-### How it works
-
-The pool carves a `VirtualBuffer` into blocks of equal size. A freed block stores the pointer to the next free block inside itself (an **intrusive free list**), so the pool needs no memory of its own to track free blocks. Every block is therefore at least the size of a pointer.
-
-```
-[ used ][ free ]->[ free ]->[ used ][ free ]-> null
-          ^ head
-```
-
-Allocation pops the head; free pushes onto it. Both are constant time. The most recently freed block is reused first, which is good for the cache.
-
-### Guarantees and restrictions
-
-- **Blocks are raw memory.** No constructors or destructors run; use placement `new` and call the destructor yourself, or prefer a `HandlePool` for typed objects.
-- **`free` rejects foreign pointers** (outside the pool, or not at the start of a block) in every build: it asserts and ignores them. `nullptr` is ignored.
-- **Double frees are detected in Debug** with one bit per block, and freed blocks are filled with `0xDD`.
-- **A full pool is fatal.**
-- **One owner, no synchronization.**
 
 ## When to use which
 
 | Situation | Use |
 |---|---|
 | Other systems keep references to the object | `HandlePool<T>` |
-| Only the owning system knows the object, and holds pointers | `Pool` |
+| Only the owning system knows the object, and holds pointers | [`Pool`](../memory/pool.md) |
 | Objects are iterated in bulk and their order does not matter | [`DenseArray<T>`](dense-array.md) |
 | Several owners share the object | [`RefPool<T>`](ref-pool.md) |
 
@@ -157,12 +114,12 @@ Bevy's entities are an index plus a generation, the direct source of Aurora's ha
 
 ## Implementation notes
 
-- `core/handle.h` includes only `types.h`, so any public header can use handles cheaply.
+- `core/handle.h` includes only `types.h`, so any public header can use handles cheaply. `core/hash.h` hashes handles, so they can be [`HashMap`](array-hash-map.md) keys.
 - `HandlePool` keeps slots and objects in separate arrays so no `alignas` structure is needed (MSVC warns about padding caused by `alignas` inside templates). The slot's `next_free` field doubles as its state (alive, end of list, retired), which limits the capacity to `0xFFFF'FFFC` objects.
 - `MaxGeneration` is a template parameter only so that tests can reach the retirement case.
 - `HandlePool::get_unchecked(index)` returns the object address without reading slot data, for callers that already guarantee the slot is alive ([`RefPool`](ref-pool.md)).
-- Tests: `tests/core/pool_tests.cpp`, `tests/core/handle_pool_tests.cpp`.
+- `core/include/core/containers/handle_pool.h` (header only). Tests: `tests/core/handle_pool_tests.cpp`.
 
 ## Status
 
-Implemented. Deferred: a typed `Pool<T>`, thread-safe pools (with the job system), hashing handles for use as map keys.
+Implemented. Deferred: thread-safe pools (with the job system).

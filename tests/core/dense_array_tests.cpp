@@ -1,6 +1,6 @@
 #include "test/aurora_test.h"
 
-#include "core/memory/dense_array.h"
+#include "core/containers/dense_array.h"
 #include "core/memory/virtual_buffer.h"
 
 #include <string>

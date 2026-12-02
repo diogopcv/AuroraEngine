@@ -203,7 +203,7 @@ def architecture(theme):
 # ---------------------------------------------------------------- core
 
 def core(theme):
-    svg = Svg(theme, 856, "Aurora core layer",
+    svg = Svg(theme, 922, "Aurora core layer",
               "Foundations, the containers that own objects, the memory stack that provides bytes, and the "
               "planned configuration and messaging modules. Arrows mean 'built on'.")
     x0, x1 = 20, WIDTH - 20
@@ -220,8 +220,11 @@ def core(theme):
                                   ("Assert", "handler, fatal"), ("Handle<T>", "index + generation"),
                                   ("StringId", "64-bit name hash")])
 
-    y_c = 196
-    svg.panel(x0, 140, x1 - x0, 126, "Containers", "Own objects of one type; chosen by how they are accessed")
+    y_q, y_c = 196, 262
+    svg.panel(x0, 140, x1 - x0, 192, "Containers", "Own objects of one type; chosen by how they are accessed")
+    queues = [("EventQueue<T>", "double-buffered events"), ("SpscQueue<T>", "two threads, lock-free")]
+    for c, (t, sub) in zip(cols, queues):
+        svg.chip(c, y_q, cw, ch, t, sub, "purple")
     containers = [("Array<T>", "moves on growth"), ("HashMap<K, V>", "open addressing"),
                   ("DenseArray<T>", "stable addresses"), ("HandlePool<T>", "generations"),
                   ("RefPool<T>", "shared assets only")]
@@ -229,9 +232,9 @@ def core(theme):
         svg.chip(c, y_c, cw, ch, t, sub, "purple")
     svg.arrow(f"M{cols[4] - 3} {y_c + ch / 2} L{cols[3] + cw + 3} {y_c + ch / 2}")
 
-    y_a, y_b, y_buf, y_vm = 338, 420, 510, 592
+    y_a, y_b, y_buf, y_vm = 404, 486, 576, 658
     hb = 62
-    svg.panel(x0, 282, x1 - x0, 380, "Memory")
+    svg.panel(x0, 348, x1 - x0, 380, "Memory")
     svg.chip(cols[0], y_a, 2 * cw + gap, ch, "Allocator", "heap or arena, chosen at construction", "teal")
     svg.chip(cols[0], y_b, cw, hb, "Heap", "AURORA_ALLOC + tag", "teal", sub2="global new: General")
     svg.chip(cols[1], y_b, cw, hb, "Arena", "marks, scratch, ring", "teal")
@@ -254,14 +257,13 @@ def core(theme):
     vmid = vb_x + vb_w / 2
     svg.arrow(f"M{vmid} {y_buf + ch} L{vmid} {y_vm - 3}")
 
-    svg.panel(x0, 678, x1 - x0, 112, "Configuration, messaging and profiling")
-    row(svg, inner0, iw, 714, 58, [("CVars and commands", "registered by modules"),
-                                   ("EventQueue, Delegate", "double-buffered events"),
-                                   ("SpscQueue", "IO and audio threads"),
+    svg.panel(x0, 744, x1 - x0, 112, "Configuration, messaging and profiling")
+    row(svg, inner0, iw, 780, 58, [("CVars and commands", "registered by modules"),
+                                   ("Delegate", "rare notifications"),
                                    ("Profile macros", "Tracy in Development")])
-    svg.text(x0, 814, "Arrows mean “built on”. Containers own objects; memory provides bytes, and every "
+    svg.text(x0, 880, "Arrows mean “built on”. Containers own objects; memory provides bytes, and every "
              "allocation has an owner and a tag.", 12, 400, svg.t["muted"])
-    svg.text(x0, 832, "Containers on a VirtualBuffer never move their elements; Array and HashMap move them "
+    svg.text(x0, 898, "Containers on a VirtualBuffer never move their elements; Array and HashMap move them "
              "when they grow.", 12, 400, svg.t["muted"])
     return svg
 
@@ -347,7 +349,8 @@ def pipeline(theme):
 def assets(theme):
     svg = Svg(theme, 470, "Aurora asset pipeline",
               "Offline, the cooker turns source files into GPU-ready cooked files. At runtime the IO "
-              "thread reads them, the asset server finalizes them and the render server uploads them.")
+              "thread reads them, the assets module hands them to the loader each server registers, and the "
+              "render server creates the GPU resources.")
     x0, x1 = 20, WIDTH - 20
     inner0, iw = x0 + 16, x1 - x0 - 32
     gap = 90

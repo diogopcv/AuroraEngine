@@ -67,7 +67,7 @@ Each module is a static library that can include only the headers of the layers 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/core-dark.svg">
-  <img alt="The core layer: foundations, the memory stack from RefPool down to virtual memory, and configuration and messaging" src="docs/images/core-light.svg" width="100%">
+  <img alt="The core layer: foundations, containers, the memory stack from the allocator down to virtual memory, and configuration and messaging" src="docs/images/core-light.svg" width="100%">
 </picture>
 
 ### Threads
@@ -83,7 +83,7 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/asset-pipeline-dark.svg">
-  <img alt="Offline, the cooker turns sources into cooked files; at runtime the IO thread, the assets server and the render server load them" src="docs/images/asset-pipeline-light.svg" width="100%">
+  <img alt="Offline, the cooker turns sources into cooked files; at runtime the IO thread, the assets module and the render server load them" src="docs/images/asset-pipeline-light.svg" width="100%">
 </picture>
 
 ### Core layer (implemented)

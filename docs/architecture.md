@@ -20,7 +20,7 @@ Aurora is organized in layers. Each layer is a static library that depends only 
 
 Servers sit side by side and never include each other. The systems that connect the world to a server live in that server's bridge module; a bridge may use several servers (drawing physics contacts with the debug draw of `render`), but bridges never include each other. Components that several bridges need, such as transforms, live in `world`. Resources sit below the servers: `assets` knows how to read, count and reload assets but not what a texture or a clip is; `render`, `animation` and `audio` register loaders for their own types.
 
-`asset_formats` holds only the definitions of the cooked file formats, with no logic, and depends only on `core`. Both the cooker and the runtime asset server link it, so the cooker never links runtime code.
+`asset_formats` holds only the definitions of the cooked file formats, with no logic, and depends only on `core`. Both the cooker and the runtime `assets` module link it, so the cooker never links runtime code.
 
 Only `core` exists today. See the [roadmap](roadmap.md) for the order in which the others arrive.
 
@@ -46,7 +46,7 @@ The order in which layers are *implemented* is not the layer order. A system get
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/asset-pipeline-dark.svg">
-  <img alt="Offline, the cooker turns sources into cooked files; at runtime the IO thread, the assets server and the render server load them" src="images/asset-pipeline-light.svg" width="100%">
+  <img alt="Offline, the cooker turns sources into cooked files; at runtime the IO thread, the assets module and the render server load them" src="images/asset-pipeline-light.svg" width="100%">
 </picture>
 
 ## Frame loop

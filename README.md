@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation), step 1: the core layer. Build system, logging, assertions, unit tests and the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports) and the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting) are in place. Next: console variables and events. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation), step 1: the core layer. Build system, logging, assertions, unit tests and the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports) the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs and console variables are in place. Next: events. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -44,13 +44,14 @@ More in [Building](docs/build.md) (presets, options, compiler flags, precompiled
 
 ### The sandbox
 
-The sandbox exercises the core layer. Optional arguments show the failure paths:
+The sandbox exercises the core layer. Optional arguments show the failure paths and set console variables:
 
 | Argument | Debug | Release |
 |---|---|---|
 | `--assert` | Logs the failed assertion and breaks into the debugger | Assertion is compiled out; the program continues |
 | `--fatal` | Logs the error, breaks into the debugger, then aborts | Logs the error and aborts |
 | `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag |
+| `+name value` | Sets a [console variable](docs/core/cvars.md) at startup, for example `+sandbox.square_count 10`; an unknown name is reported | Same |
 
 At exit, the sandbox prints the [shutdown memory report](docs/core/memory/memory-report.md).
 
@@ -93,6 +94,7 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 | Types, logging, assertions | [types](docs/core/types.md) · [logging](docs/core/logging.md) · [assertions](docs/core/assertions.md) |
 | Memory | [Choosing an allocator](docs/core/memory/README.md): [virtual memory](docs/core/memory/virtual-memory.md) · [heap](docs/core/memory/heap.md) · [arena](docs/core/memory/arena.md) · [pool](docs/core/memory/pool.md) · [allocator](docs/core/memory/allocator.md) · [memory report](docs/core/memory/memory-report.md) |
 | Containers | [Choosing a container](docs/core/containers/README.md): [array and hash map](docs/core/containers/array-hash-map.md) · [dense array](docs/core/containers/dense-array.md) · [handles and handle pool](docs/core/containers/handle-pool.md) · [reference counting](docs/core/containers/ref-pool.md) |
+| Names and settings | [string IDs](docs/core/string-id.md) · [console variables and commands](docs/core/cvars.md) |
 
 ## Repository layout
 
@@ -102,7 +104,7 @@ AuroraEngine/
 ├── cmake/                 Build helpers: flags, precompiled header, engine_add_layer(), engine_add_executable()
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
-│   ├── core/              Types, logging, assertions, memory, containers
+│   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars
 │   └── platform/          Placeholder (step 2)
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS

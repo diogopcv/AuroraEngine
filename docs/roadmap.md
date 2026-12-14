@@ -26,8 +26,8 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 | 1.9 | `DenseArray` | Swap-remove keeps it dense; one million elements without reallocation | Done |
 | 1.10 | Shutdown report | A clean sandbox exit reports zero live bytes; an injected leak is reported | Done |
 | 1.11a | Containers and allocators: `Array<T>`, `HashMap<K, V>` on an `Allocator` (heap or arena), headers split into containers and memory, debugger views | Heap memory is counted under the owner's tag with the callsite; containers on an arena allocate nothing from the heap and a rewound arena under a live container asserts; random inserts and erases match `std::unordered_map`; element lifetimes balance; the debugger shows elements and entries | Done |
-| 1.11 | String IDs, console variables and commands | `"name"_sid` hashes at compile time; variables registered explicitly by their module and set from a config file, the command line and code; queued writes applied at frame start | Next |
-| 1.12 | `EventQueue` and `Delegate` | Events written in one phase are read in the next; stale subscription handles are detected | |
+| 1.11 | String IDs, console variables and commands | `"name"_sid` hashes at compile time and matches the runtime hash; Debug names and collision checks work; variables registered explicitly by their module and set from configuration text, the command line and code; queued writes applied at frame start; a test builds its own registry | Done |
+| 1.12 | `EventQueue` and `Delegate` | Events written in one phase are read in the next; stale subscription handles are detected | Next |
 
 ## All steps
 

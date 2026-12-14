@@ -205,7 +205,7 @@ def architecture(theme):
 def core(theme):
     svg = Svg(theme, 922, "Aurora core layer",
               "Foundations, the containers that own objects, the memory stack that provides bytes, and the "
-              "planned configuration and messaging modules. Arrows mean 'built on'.")
+              "configuration, messaging and profiling modules. Arrows mean 'built on'.")
     x0, x1 = 20, WIDTH - 20
     inner0, inner1 = x0 + 16, x1 - 16
     iw = inner1 - inner0

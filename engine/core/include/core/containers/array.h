@@ -183,7 +183,11 @@ public:
 private:
     static constexpr usize max_count = static_cast<usize>(-1) / sizeof(T);
 
+    // A request above max_count comes back unchanged, so allocate() reports it instead of looping.
     usize grown_capacity(usize required) const {
+        if (required > max_count) {
+            return required;
+        }
         usize grown = capacity_ < min_capacity ? min_capacity : capacity_;
         while (grown < required) {
             grown = grown > max_count / 2 ? max_count : grown * 2;

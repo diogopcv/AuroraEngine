@@ -58,7 +58,7 @@ hash(c) = 1: slot 1 is taken by b, so c goes to slot 2
 
 Erasing does not leave a marker behind (a "tombstone"): the following entries of the same run are shifted back into the hole when their home slot allows it, so lookups never pass through dead slots. Keys, values and slot states live in **one block** from the map's allocator, so a map allocates once per growth, not once per entry.
 
-Keys are small values compared with `==`: integers, enums, pointers, `Handle<T>`, and later `StringId`. Each key type provides `u64 hash_value(Key)`; `core/hash.h` provides it for integers, enums, pointers and handles. These hashes are runtime-only and never persisted.
+Keys are small values compared with `==`: integers, enums, pointers, `Handle<T>` and [`StringId`](../string-id.md). Each key type provides `u64 hash_value(Key)`; `core/hash.h` provides it for integers, enums, pointers and handles, and `core/string_id.h` for `StringId`. These hashes are runtime-only and never persisted.
 
 ## API
 
@@ -110,7 +110,7 @@ public:
 - **Pointers are invalidated by growth.** For `Array`, by any call that may grow. For `HashMap`, by every `try_emplace` that inserts and by every `erase`, which shifts entries. Keep keys or indices, not pointers, across those calls.
 - **Arguments may come from the same container.** `array.push_back(array[0])` and `map.try_emplace(k, *map.find(other))` are safe even when they grow.
 - **Requirements on element types.** Elements and values need a `noexcept` move constructor (growth and erase move them); `Array::swap_remove` also needs a `noexcept` move assignment. Keys must be trivially copyable.
-- **No exceptions.** Running out of memory or an impossible size is fatal. Out-of-range access, `pop_back` and `back` on an empty array, and `swap_remove` out of range assert; `pop_back` and `swap_remove` then do nothing.
+- **No exceptions.** Running out of memory or an impossible size is fatal, including a `reserve` or `resize` larger than the address space can hold. Out-of-range access, `pop_back` and `back` on an empty array, and `swap_remove` out of range assert; `pop_back` and `swap_remove` then do nothing.
 - **Iteration order of `HashMap` is unspecified** and changes with inserts and erases. `for_each` must not insert or erase.
 - **No copies.** Both are move-only. The allocator moves with the elements; a moved-from container is empty.
 - **Threading:** no internal synchronization. One owner changes the container on its thread. Several threads may read it at the same time only in a phase where nobody changes it. A container on an arena also stays on the arena's thread: one on a scratch arena never leaves its thread.

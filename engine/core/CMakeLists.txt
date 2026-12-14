@@ -20,6 +20,9 @@ engine_add_layer(core
     SOURCES
         src/log.cpp
         src/assert.cpp
+        src/string_id.cpp
+        src/command.cpp
+        src/cvar.cpp
         src/memory/allocator.cpp
         src/memory/arena.cpp
         src/memory/heap.cpp
@@ -32,6 +35,9 @@ engine_add_layer(core
         include/core/assert.h
         include/core/handle.h
         include/core/hash.h
+        include/core/string_id.h
+        include/core/command.h
+        include/core/cvar.h
         include/core/containers/array.h
         include/core/containers/dense_array.h
         include/core/containers/handle_pool.h

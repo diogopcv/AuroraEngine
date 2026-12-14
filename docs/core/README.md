@@ -1,6 +1,6 @@
 # Core layer
 
-`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, and later console variables and events.
+`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, string IDs and console variables, and later events.
 
 ```
 engine/core/
@@ -10,10 +10,13 @@ engine/core/
 │   ├── assert.h           AURORA_ASSERT, AURORA_FATAL, AURORA_UNREACHABLE
 │   ├── handle.h           Handle<T>
 │   ├── hash.h             key hashes for HashMap
+│   ├── string_id.h        StringId, "name"_sid
+│   ├── cvar.h             CVar<T>, CVarRegistry
+│   ├── command.h          CommandFn, command-line tokenizing
 │   ├── containers/        typed storage: Array, HashMap, DenseArray, HandlePool, RefPool
 │   └── memory/            bytes: virtual memory, heap, arena, pool, Allocator, tags, report
 └── src/
-    ├── log.cpp, assert.cpp
+    ├── log.cpp, assert.cpp, string_id.cpp, cvar.cpp, command.cpp
     ├── memory/            allocator implementations
     └── win32/             virtual_memory.cpp: the only Windows code in core
 ```
@@ -33,8 +36,8 @@ engine/core/
 | Assertions | `core/assert.h` | [assertions.md](assertions.md) |
 | Memory (allocators) | `core/memory/*.h` | [memory/README.md](memory/README.md) |
 | Containers | `core/containers/*.h`, `core/handle.h`, `core/hash.h` | [containers/README.md](containers/README.md) |
-| String IDs | — | Planned (1.11) |
-| Console variables and commands | — | Planned (1.11) |
+| String IDs | `core/string_id.h` | [string-id.md](string-id.md) |
+| Console variables and commands | `core/cvar.h`, `core/command.h` | [cvars.md](cvars.md) |
 | Events | — | Planned (1.12) |
 
 ## What core may and may not do
@@ -53,3 +56,6 @@ engine/core/
 | `VirtualBuffer`, `Arena`, `Pool`, and every container | One owner, on its thread; a container on an arena stays on the arena's thread |
 | Scratch arenas | One pair per thread |
 | `Ref<T>` copies and destruction | Any thread; the owner of the `RefPool` creates, mutates and collects |
+| `StringId` | Any thread; the Debug name table has its own lock |
+| `CVarRegistry`, text cvars | Main thread only; changes apply at frame start |
+| Numeric cvars | `get()` from any thread; written only by the registry on the main thread, at startup and at frame start |

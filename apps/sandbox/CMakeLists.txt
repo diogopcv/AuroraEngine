@@ -15,4 +15,13 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME sandbox.shutdown.leak COMMAND sandbox --leak)
     set_tests_properties(sandbox.shutdown.leak PROPERTIES
         PASS_REGULAR_EXPRESSION "memory: tag Debug has 1 live blocks")
+
+    # Cvars from the command line: a known one changes the result, an unknown one is reported.
+    add_test(NAME sandbox.cvar.command_line COMMAND sandbox +sandbox.square_count 10)
+    set_tests_properties(sandbox.cvar.command_line PROPERTIES
+        PASS_REGULAR_EXPRESSION "the first 10 squares add up to 285")
+
+    add_test(NAME sandbox.cvar.unknown COMMAND sandbox +sandbox.missing 1)
+    set_tests_properties(sandbox.cvar.unknown PROPERTIES
+        PASS_REGULAR_EXPRESSION "unknown cvar \"sandbox.missing\"")
 endif()

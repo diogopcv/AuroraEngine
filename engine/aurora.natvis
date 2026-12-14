@@ -59,4 +59,18 @@
     </Expand>
   </Type>
 
+  <Type Name="aurora::StringId">
+    <DisplayString Condition="value == 0">none</DisplayString>
+    <DisplayString>{value,X}</DisplayString>
+  </Type>
+
+  <Type Name="aurora::CVar&lt;std::basic_string_view&lt;char,std::char_traits&lt;char&gt; &gt; &gt;">
+    <DisplayString Condition="overridden_">{name_,s8b} = {value_.data_,[value_.size_]s8}</DisplayString>
+    <DisplayString>{name_,s8b} = {default_,s8} (default)</DisplayString>
+  </Type>
+
+  <Type Name="aurora::CVar&lt;*&gt;">
+    <DisplayString>{name_,s8b} = {value_}</DisplayString>
+  </Type>
+
 </AutoVisualizer>

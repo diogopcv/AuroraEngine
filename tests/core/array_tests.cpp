@@ -29,6 +29,18 @@ struct Tracked {
     ~Tracked() { --alive; }
 };
 
+struct Moves {
+    static inline i32 count = 0;
+    i32 value = 0;
+    explicit Moves(i32 v) : value(v) {}
+    Moves(Moves&& other) noexcept : value(other.value) { ++count; }
+    Moves& operator=(Moves&&) = delete;
+};
+
+struct alignas(64) Wide {
+    u8 bytes[64] = {};
+};
+
 struct LogCapture {
     bool        enabled = false;
     std::string text;
@@ -44,7 +56,7 @@ void capture_sink(const LogMessage& message, void* user_data) {
     }
 }
 
-std::string captured_callsites() {
+[[maybe_unused]] std::string captured_callsites() {
     static const bool registered = [] {
         logging::add_sink(capture_sink, &g_log);
         return true;
@@ -182,6 +194,42 @@ TEST_CASE("moving transfers the memory and leaves the source empty") {
         CHECK(heap::stats(MemoryTag::Core).live_blocks == before.live_blocks + 1);
     }
     CHECK(heap::stats(MemoryTag::Core).live_blocks == before.live_blocks);
+}
+
+TEST_CASE("reserve on the heap allocates the exact capacity, moves each element once and frees the old block") {
+    const heap::TagStats before = heap::stats(MemoryTag::Core);
+    {
+        Array<Moves> values(MemoryTag::Core);
+        for (i32 i = 0; i < 3; ++i) {
+            values.emplace_back(i);
+        }
+        Moves::count = 0;
+        const heap::TagStats grown = heap::stats(MemoryTag::Core);
+
+        values.reserve(37);
+        CHECK(values.capacity() == 37);
+        CHECK(Moves::count == 3);
+        CHECK(heap::stats(MemoryTag::Core).live_blocks == grown.live_blocks);
+        CHECK(heap::stats(MemoryTag::Core).total_allocations == grown.total_allocations + 1);
+        CHECK(values[0].value == 0);
+        CHECK(values[2].value == 2);
+
+        values.reserve(10);
+        CHECK(values.capacity() == 37);
+        CHECK(heap::stats(MemoryTag::Core).total_allocations == grown.total_allocations + 1);
+    }
+    CHECK(heap::stats(MemoryTag::Core).live_blocks == before.live_blocks);
+}
+
+TEST_CASE("reserve and growth keep over-aligned elements aligned") {
+    Array<Wide> values(MemoryTag::Core);
+    values.reserve(5);
+    CHECK(reinterpret_cast<uptr>(values.data()) % 64 == 0);
+    for (i32 i = 0; i < 100; ++i) {
+        values.emplace_back();
+    }
+    CHECK(values.capacity() >= 100);
+    CHECK(reinterpret_cast<uptr>(values.data()) % 64 == 0);
 }
 
 TEST_CASE("misuse asserts and leaves the array unchanged") {

@@ -34,8 +34,8 @@ The lowest layer. Everything else builds on it. Overview: [core/README.md](core/
 | [Dense array](core/containers/dense-array.md) | `DenseArray<T>`, swap-remove | Implemented |
 | [Handles and HandlePool](core/containers/handle-pool.md) | `Handle<T>`, `HandlePool<T>` | Implemented |
 | [Reference counting](core/containers/ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release | Implemented |
-| String IDs | `StringId`, compile-time name hashes | Planned (1.11) |
-| CVars and commands | Console variables, commands, config | Planned (1.11) |
+| [String IDs](core/string-id.md) | `StringId`, compile-time name hashes, Debug names | Implemented |
+| [Console variables and commands](core/cvars.md) | `CVar<T>`, `CVarRegistry`, commands, startup values, queued changes | Implemented |
 | Events | `EventQueue`, `Delegate` | Planned (1.12) |
 
 ## Conventions used in these documents

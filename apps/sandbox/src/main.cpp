@@ -1,4 +1,5 @@
 #include "core/assert.h"
+#include "core/cvar.h"
 #include "core/log.h"
 #include "core/memory/arena.h"
 #include "core/memory/heap.h"
@@ -27,6 +28,13 @@ void counting_sink(const LogMessage& message, void* user_data) {
         counter->errors.fetch_add(1, std::memory_order_relaxed);
     }
 }
+
+// The sandbox's cvars, members of their owner as in every module.
+struct SandboxCVars {
+    CVar<i32> square_count{"sandbox.square_count", 1000, "How many squares the scratch example adds up"};
+
+    void register_cvars(CVarRegistry& registry) { registry.add(square_count); }
+};
 
 bool has_arg(int argc, char** argv, const char* name) {
     for (int i = 1; i < argc; ++i) {
@@ -59,14 +67,27 @@ int main(int argc, char** argv) {
     }
 
     {
-        ScratchScope s = scratch();
-        u64* squares = s.arena().push_array<u64>(1000);
-        u64 sum = 0;
-        for (u64 i = 0; i < 1000; ++i) {
-            squares[i] = i * i;
-            sum += squares[i];
+        // Startup order of app::Engine (step 2): pending values, registration, unknown-name report.
+        CVarRegistry cvars(MemoryTag::Core);
+        cvars.set_pending_from_command_line(argc, argv);
+        SandboxCVars sandbox_cvars;
+        sandbox_cvars.register_cvars(cvars);
+        cvars.report_unknown_pending();
+        cvars.apply_queued(); // frame start
+
+        const i32 count = sandbox_cvars.square_count.get();
+        if (count < 0) {
+            AURORA_LOG_WARN("sandbox.square_count must not be negative, got {}", count);
+        } else {
+            ScratchScope s = scratch();
+            u64* squares = s.arena().push_array<u64>(static_cast<usize>(count));
+            u64 sum = 0;
+            for (u64 i = 0; i < static_cast<u64>(count); ++i) {
+                squares[i] = i * i;
+                sum += squares[i];
+            }
+            AURORA_LOG_INFO("scratch: the first {} squares add up to {}", count, sum);
         }
-        AURORA_LOG_INFO("scratch: the first 1000 squares add up to {}", sum);
     }
 
     if (has_arg(argc, argv, "--leak")) {

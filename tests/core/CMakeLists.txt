@@ -15,6 +15,8 @@ engine_add_tests(core
         hash_map_tests.cpp
         string_id_tests.cpp
         cvar_tests.cpp
+        event_queue_tests.cpp
+        delegate_tests.cpp
         framework_selftests.cpp)
 
 add_test(NAME core_tests.selftest.exit_code

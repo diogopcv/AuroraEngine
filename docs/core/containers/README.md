@@ -13,12 +13,13 @@ A **container** owns objects of one type: it constructs and destroys them and de
 | Iterated in bulk, order irrelevant, addresses must not move as it grows | [`DenseArray<T>`](dense-array.md) | ECS component columns, particle attributes |
 | Referenced from other systems, destroyed one by one | [`HandlePool<T>`](handle-pool.md) | Server resources: meshes, textures, rigid bodies, voices |
 | Shared, with no single last owner | [`RefPool<T>`](ref-pool.md) | Assets |
+| Written in one phase, read by everyone in the next | [`EventQueue<T>`](../events.md) | Platform events, gameplay events |
 
 ## Where the bytes come from
 
 | | Heap or arena, through an [`Allocator`](../memory/allocator.md) | One reserved range ([`VirtualBuffer`](../memory/virtual-memory.md)) |
 |---|---|---|
-| Containers | `Array`, `HashMap` | `DenseArray`, `HandlePool`, `RefPool` |
+| Containers | `Array`, `HashMap`, `EventQueue` | `DenseArray`, `HandlePool`, `RefPool` |
 | Capacity | Unbounded (heap) or the arena's | Fixed maximum; full is fatal |
 | Growing | Moves the elements | Commits pages in place: addresses never change |
 | Counted under | The allocator's tag | The tag given at construction |
@@ -30,7 +31,7 @@ A **container** owns objects of one type: it constructs and destroys them and de
 - **One owner, no internal synchronization.** Other threads may read in a phase where nobody changes the container. `Ref<T>` copies are the one exception: any thread.
 - **No exceptions.** Exhausting memory or a fixed capacity is fatal; misuse asserts, then does nothing.
 - **Elements need a `noexcept` move constructor** where the container moves them.
-- **Readable in the debugger**: `engine/aurora.natvis` covers `Array`, `HashMap`, `DenseArray`, `Handle` and `Allocator`.
+- **Readable in the debugger**: `engine/aurora.natvis` covers `Array`, `HashMap`, `DenseArray`, `EventQueue`, `Handle` and `Allocator`.
 
 | Guide | Content |
 |---|---|
@@ -38,3 +39,4 @@ A **container** owns objects of one type: it constructs and destroys them and de
 | [Dense array](dense-array.md) | `DenseArray<T>`, swap-remove, growth in place |
 | [Handles and HandlePool](handle-pool.md) | `Handle<T>`, `HandlePool<T>`, stale-handle detection |
 | [Reference counting](ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release |
+| [Events and delegates](../events.md) | `EventQueue<T>`, double-buffered events; `Delegate` (not a container) |

@@ -36,7 +36,7 @@ The lowest layer. Everything else builds on it. Overview: [core/README.md](core/
 | [Reference counting](core/containers/ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release | Implemented |
 | [String IDs](core/string-id.md) | `StringId`, compile-time name hashes, Debug names | Implemented |
 | [Console variables and commands](core/cvars.md) | `CVar<T>`, `CVarRegistry`, commands, startup values, queued changes | Implemented |
-| Events | `EventQueue`, `Delegate` | Planned (1.12) |
+| [Events and delegates](core/events.md) | `EventQueue<T>`, `Delegate<Args...>` | Implemented |
 
 ## Conventions used in these documents
 

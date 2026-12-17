@@ -38,6 +38,8 @@ engine_add_layer(core
         include/core/string_id.h
         include/core/command.h
         include/core/cvar.h
+        include/core/delegate.h
+        include/core/containers/event_queue.h
         include/core/containers/array.h
         include/core/containers/dense_array.h
         include/core/containers/handle_pool.h

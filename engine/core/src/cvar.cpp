@@ -115,8 +115,7 @@ void CVarRegistry::add_cvar(CVarBase& cvar) {
     if (pending == nullptr) {
         return;
     }
-    const std::string_view text = view_of(pending->text);
-    static_cast<void>(assign(cvar, text.substr(pending->name_length), "startup"));
+    static_cast<void>(assign(cvar, pending->value(), "startup"));
     pending_.erase(cvar.id());
 }
 
@@ -197,9 +196,7 @@ void CVarRegistry::set_pending_from_command_line(i32 argc, const char* const* ar
 usize CVarRegistry::report_unknown_pending() {
     const usize count = pending_.size();
     pending_.for_each([](const StringId&, Pending& pending) {
-        const std::string_view text = view_of(pending.text);
-        AURORA_LOG_WARN("cvar: unknown cvar \"{}\" set at startup to \"{}\"", text.substr(0, pending.name_length),
-                        text.substr(pending.name_length));
+        AURORA_LOG_WARN("cvar: unknown cvar \"{}\" set at startup to \"{}\"", pending.name(), pending.value());
     });
     pending_.clear();
     return count;

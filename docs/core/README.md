@@ -1,6 +1,6 @@
 # Core layer
 
-`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, string IDs and console variables, and later events.
+`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, string IDs, console variables and events.
 
 ```
 engine/core/
@@ -13,7 +13,8 @@ engine/core/
 │   ├── string_id.h        StringId, "name"_sid
 │   ├── cvar.h             CVar<T>, CVarRegistry
 │   ├── command.h          CommandFn, command-line tokenizing
-│   ├── containers/        typed storage: Array, HashMap, DenseArray, HandlePool, RefPool
+│   ├── delegate.h         Delegate<Args...>, DelegateHandle
+│   ├── containers/        typed storage: Array, HashMap, DenseArray, HandlePool, RefPool, EventQueue
 │   └── memory/            bytes: virtual memory, heap, arena, pool, Allocator, tags, report
 └── src/
     ├── log.cpp, assert.cpp, string_id.cpp, cvar.cpp, command.cpp
@@ -38,7 +39,7 @@ engine/core/
 | Containers | `core/containers/*.h`, `core/handle.h`, `core/hash.h` | [containers/README.md](containers/README.md) |
 | String IDs | `core/string_id.h` | [string-id.md](string-id.md) |
 | Console variables and commands | `core/cvar.h`, `core/command.h` | [cvars.md](cvars.md) |
-| Events | — | Planned (1.12) |
+| Events and delegates | `core/containers/event_queue.h`, `core/delegate.h` | [events.md](events.md) |
 
 ## What core may and may not do
 
@@ -58,4 +59,5 @@ engine/core/
 | `Ref<T>` copies and destruction | Any thread; the owner of the `RefPool` creates, mutates and collects |
 | `StringId` | Any thread; the Debug name table has its own lock |
 | `CVarRegistry`, text cvars | Main thread only; changes apply at frame start |
+| `EventQueue`, `Delegate` | Single owner on its thread; events become readable at `swap()`, callbacks run on the owner's thread |
 | Numeric cvars | `get()` from any thread; written only by the registry on the main thread, at startup and at frame start |

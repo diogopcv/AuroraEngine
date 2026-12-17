@@ -59,6 +59,14 @@
     </Expand>
   </Type>
 
+  <Type Name="aurora::EventQueue&lt;*&gt;">
+    <DisplayString>{{ readable={readable_.size_} written={written_.size_} }}</DisplayString>
+    <Expand>
+      <Item Name="[readable]">readable_</Item>
+      <Item Name="[written]">written_</Item>
+    </Expand>
+  </Type>
+
   <Type Name="aurora::StringId">
     <DisplayString Condition="value == 0">none</DisplayString>
     <DisplayString>{value,X}</DisplayString>

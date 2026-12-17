@@ -175,14 +175,17 @@ private:
     };
 
     struct Pending {
-        Array<char> text; // name followed by value
+        Array<char> text; // name followed by value, in one allocation
         usize       name_length;
+
+        std::string_view name() const { return {text.data(), name_length}; }
+        std::string_view value() const { return {text.data() + name_length, text.size() - name_length}; }
     };
 
     void add_cvar(CVarBase& cvar);
     bool add_entry(StringId id, const Entry& entry);
     void run_line(std::string_view line);
-    bool assign(CVarBase& cvar, std::string_view value, const char* source);
+    bool assign(CVarBase& cvar, std::string_view value, const char* source); // value text only, no name
     void print(const Entry& entry) const;
     void list(std::string_view prefix) const;
 

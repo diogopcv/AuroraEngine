@@ -11,6 +11,8 @@ ctest --preset ninja-debug -L arena            # one suite (suites are CTest lab
 .\build\windows-ninja\bin\Debug\core_tests.exe --test-case="*stale*"
 ```
 
+There is a test preset for each [build configuration](build.md#build-configurations) (`-debug`, `-relwithdebinfo`, `-release`). Tests that depend on asserts or Debug-only checks guard themselves with `AURORA_ASSERTS_ENABLED` or `AURORA_DEBUG`, so every configuration passes.
+
 Each `TEST_CASE` is a separate CTest entry, named `<layer>_tests.<test name>`. In Visual Studio "Open Folder" mode the tests appear in Test Explorer. In a `.sln`, build `RUN_TESTS` or run `ctest`.
 
 ## Writing a test

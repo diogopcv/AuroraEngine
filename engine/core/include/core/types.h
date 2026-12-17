@@ -8,6 +8,12 @@
     #define AURORA_DEBUG 0
 #endif
 
+#if !defined(AURORA_DEVELOPMENT)
+    #define AURORA_DEVELOPMENT 0
+#endif
+
+static_assert(!AURORA_DEBUG || AURORA_DEVELOPMENT, "Debug builds are also Development builds");
+
 namespace aurora {
 
 using u8 = std::uint8_t;

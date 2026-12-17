@@ -50,7 +50,7 @@ bool has_arg(int argc, char** argv, const char* name) {
 int main(int argc, char** argv) {
     logging::add_sink(counting_sink, &g_problems);
 
-    AURORA_LOG_INFO("sandbox initiated ({})", AURORA_DEBUG ? "Debug" : "Release");
+    AURORA_LOG_INFO("sandbox initiated ({})", AURORA_DEBUG ? "Debug" : AURORA_DEVELOPMENT ? "Development" : "Shipping");
     AURORA_LOG_TRACE("trace only appears in Debug mode: {} + {} = {}", 2, 3, 2 + 3);
     AURORA_LOG_INFO("u64 has {} bytes, usize has {} bytes", sizeof(u64), sizeof(usize));
     AURORA_LOG_WARN("this is an example warning");

@@ -18,7 +18,6 @@ add_library(test_main STATIC
 target_include_directories(test_main PUBLIC framework/include)
 target_link_libraries(test_main PUBLIC aurora::core doctest::doctest)
 
-target_compile_options(test_main PUBLIC $<$<CXX_COMPILER_ID:MSVC>:/EHsc>)
 engine_configure_target(test_main)
 set_target_properties(test_main PROPERTIES FOLDER "tests")
 

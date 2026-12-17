@@ -23,6 +23,7 @@ usize bytes = 64_MB;
 | `uptr`, `iptr` | `std::uintptr_t`, `std::intptr_t` | Pointer arithmetic and address checks |
 | `_KB`, `_MB`, `_GB` | `u64` literals | Binary units: `1_KB` is 1024 bytes |
 | `AURORA_DEBUG` | macro, `0` or `1` | `1` in Debug builds, set by CMake for every engine target |
+| `AURORA_DEVELOPMENT` | macro, `0` or `1` | `1` in Debug and Development (RelWithDebInfo) builds, `0` in Shipping (Release); see [build configurations](../build.md#build-configurations) |
 
 ## Platform assumptions
 
@@ -37,7 +38,7 @@ A build for a platform that breaks either assumption fails at compile time inste
 
 - Use `usize` for sizes and indices into memory, `u32` for indices that are stored many times (handles, component indices) where 8 bytes would waste cache.
 - Prefer the size literals to bare numbers: `reserve(256_MB)` reads better than `reserve(268435456)`.
-- `AURORA_DEBUG` is for code that must differ between builds. For checks, use [assertions](assertions.md), which are already compiled out in Release.
+- `AURORA_DEBUG` is for expensive checks and debug data that only a debugging session needs; `AURORA_DEVELOPMENT` is for developer tools that must also exist in optimized builds. For checks, use [assertions](assertions.md), which are already compiled out in Shipping.
 
 ## Why it stays small
 

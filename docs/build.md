@@ -15,7 +15,7 @@ The Ninja preset needs the MSVC environment: use a **Developer PowerShell for VS
 | `windows-ninja` | Ninja Multi-Config | Command line, VS Code, Visual Studio "Open Folder" |
 | `windows-vs` | Visual Studio 18 2026 | A `.sln` solution |
 
-Build presets: `ninja-debug`, `ninja-release`, `ninja-relwithdebinfo`, `vs-debug`, `vs-release`, `vs-relwithdebinfo`. Test presets: `ninja-debug`, `ninja-release`, `vs-debug`, `vs-release`.
+Build presets: `ninja-debug`, `ninja-release`, `ninja-relwithdebinfo`, `vs-debug`, `vs-release`, `vs-relwithdebinfo`. Test presets: `ninja-debug`, `ninja-release`, `ninja-relwithdebinfo`, `vs-debug`, `vs-release`, `vs-relwithdebinfo`.
 
 ```powershell
 cmake --preset windows-ninja
@@ -25,6 +25,18 @@ ctest --preset ninja-debug
 ```
 
 In the solution, `sandbox` is the startup project, so F5 runs it.
+
+## Build configurations
+
+The engine has three build configurations, mapped onto CMake's standard ones:
+
+| CMake configuration | Role | `AURORA_DEBUG` | `AURORA_DEVELOPMENT` | Asserts | Debug-only checks (heap callsites, fill patterns, string ID names) |
+|---|---|---|---|---|---|
+| Debug | **Debug**: debugging the engine, no optimization | 1 | 1 | On | On |
+| RelWithDebInfo | **Development**: playing and measuring, optimized | 0 | 1 | On | Off |
+| Release | **Shipping**: what a player runs | 0 | 0 | Off | Off |
+
+Debug is always also a Development build. Tools that exist only for developers (the profiler, the debug overlay and console) will follow `AURORA_DEVELOPMENT`; console variables and the configuration file exist in every configuration.
 
 ### When the build environment changes
 
@@ -42,10 +54,10 @@ If Visual Studio is updated while a terminal is open, that terminal keeps paths 
 
 Engine targets (layers, executables, tests) get, through `engine_configure_target()`:
 
-- MSVC: `/W4 /permissive- /utf-8 /Zc:preprocessor /Zc:__cplusplus /MP`, plus `/WX`.
+- MSVC: `/W4 /permissive- /utf-8 /Zc:preprocessor /Zc:__cplusplus /MP /EHsc`, plus `/WX`. `/EHsc` is also in CMake's default flags; it is stated here so the build does not depend on them. Engine code neither throws nor catches, but exceptions stay enabled in the compiler: the standard library is not supported with them off, and tests (doctest) need them.
 - Other compilers: `-Wall -Wextra -Wpedantic -Wshadow`, plus `-Werror`.
 - C++20, without compiler extensions.
-- `AURORA_DEBUG=1` in Debug, as a public definition, so every translation unit sees the same value.
+- `AURORA_DEBUG=1` in Debug and `AURORA_DEVELOPMENT=1` in Debug and RelWithDebInfo, as public definitions, so every translation unit sees the same values.
 
 Third-party libraries are built with their own flags, and their headers are included as system headers, so our warning level does not apply to them.
 

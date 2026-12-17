@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. Next: step 2, the platform layer and the engine loop. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; its first sub-step, the Debug, Development and Shipping build configurations, is done. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -46,12 +46,14 @@ More in [Building](docs/build.md) (presets, options, compiler flags, precompiled
 
 The sandbox exercises the core layer. Optional arguments show the failure paths and set console variables:
 
-| Argument | Debug | Release |
-|---|---|---|
-| `--assert` | Logs the failed assertion and breaks into the debugger | Assertion is compiled out; the program continues |
-| `--fatal` | Logs the error, breaks into the debugger, then aborts | Logs the error and aborts |
-| `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag |
-| `+name value` | Sets a [console variable](docs/core/cvars.md) at startup, for example `+sandbox.square_count 10`; an unknown name is reported | Same |
+| Argument | Debug | Development (RelWithDebInfo) | Shipping (Release) |
+|---|---|---|---|
+| `--assert` | Logs the failed assertion and breaks into the debugger | Same as Debug | Assertion is compiled out; the program continues |
+| `--fatal` | Logs the error, breaks into the debugger, then aborts | Same as Debug | Logs the error and aborts |
+| `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag | Same as Development |
+| `+name value` | Sets a [console variable](docs/core/cvars.md) at startup, for example `+sandbox.square_count 10`; an unknown name is reported | Same | Same |
+
+The first log line names the configuration. See [build configurations](docs/build.md#build-configurations).
 
 At exit, the sandbox prints the [shutdown memory report](docs/core/memory/memory-report.md).
 

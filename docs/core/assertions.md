@@ -20,13 +20,13 @@ The engine separates two kinds of failure:
 
 There are no exceptions in engine code, so a function reports expected failures through its return value and leaves programming errors to asserts.
 
-| Macro | Debug | Release |
+| Macro | Debug and Development | Shipping |
 |---|---|---|
 | `AURORA_ASSERT(cond, ...)` | Evaluates `cond`; on failure logs the expression and message, then breaks into the debugger | Not evaluated; no code generated; still type-checked |
 | `AURORA_FATAL(...)` | Logs, breaks into the debugger, aborts | Logs and aborts |
 | `AURORA_UNREACHABLE()` | Same as `AURORA_FATAL` | Same as `AURORA_FATAL` |
 
-`AURORA_ASSERTS_ENABLED` follows `AURORA_DEBUG` and can be forced on in other configurations.
+`AURORA_ASSERTS_ENABLED` follows `AURORA_DEVELOPMENT`, so asserts run in Debug and in Development (RelWithDebInfo) and are compiled out in Shipping (Release); it can be defined explicitly to override that. Checks that are too expensive for an optimized build go under `if constexpr (AURORA_DEBUG)` instead.
 
 The message is optional and uses the same compile-time-checked format as [logging](logging.md). The debugger stops at the line of the assert, not inside a helper function, because the break is a macro.
 

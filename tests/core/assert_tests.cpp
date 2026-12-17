@@ -6,6 +6,14 @@ using namespace aurora;
 
 TEST_SUITE("assert") {
 
+TEST_CASE("asserts follow the build configuration") {
+    // Debug and Development (RelWithDebInfo) assert; Shipping (Release) does not.
+    CHECK(AURORA_ASSERTS_ENABLED == AURORA_DEVELOPMENT);
+    if constexpr (AURORA_DEBUG) {
+        CHECK(AURORA_DEVELOPMENT == 1);
+    }
+}
+
 TEST_CASE("a failing assert is reported to the handler") {
     bool ok = false;
     CHECK_ASSERTS(AURORA_ASSERT(ok));

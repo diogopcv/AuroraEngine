@@ -13,7 +13,10 @@ set(ENGINE_PCH_HEADERS
 function(engine_configure_target target)
     target_compile_features(${target} PUBLIC cxx_std_20)
     set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
-    target_compile_definitions(${target} PUBLIC $<$<CONFIG:Debug>:AURORA_DEBUG=1>)
+    # Build configurations: Debug, Development (RelWithDebInfo) and Shipping (Release).
+    target_compile_definitions(${target} PUBLIC
+        $<$<CONFIG:Debug>:AURORA_DEBUG=1>
+        $<$<CONFIG:Debug,RelWithDebInfo>:AURORA_DEVELOPMENT=1>)
 
     if(MSVC)
         target_compile_options(${target} PRIVATE
@@ -23,6 +26,7 @@ function(engine_configure_target target)
             /Zc:preprocessor  # standard conforming preprocessors
             /Zc:__cplusplus   # __cplusplus with the real value
             /MP             # compile files in parallel
+            /EHsc           # C++ exceptions on, as in CMake's defaults; engine code neither throws nor catches
         )
         if(ENGINE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)

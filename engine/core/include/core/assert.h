@@ -12,7 +12,7 @@
 #endif
 
 #if !defined(AURORA_ASSERTS_ENABLED)
-    #define AURORA_ASSERTS_ENABLED AURORA_DEBUG
+    #define AURORA_ASSERTS_ENABLED AURORA_DEVELOPMENT
 #endif
 
 namespace aurora {

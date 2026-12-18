@@ -1,0 +1,14 @@
+engine_add_layer(platform
+    SOURCES
+        src/win32/time.cpp
+        src/win32/file.cpp
+        src/win32/thread.cpp
+        src/win32/utf16.cpp
+        src/win32/utf16.h
+        src/win32/win32.h
+        include/platform/time.h
+        include/platform/file.h
+        include/platform/thread.h
+    DEPS
+        aurora::core
+)

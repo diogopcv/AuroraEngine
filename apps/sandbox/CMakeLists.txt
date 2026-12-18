@@ -3,6 +3,7 @@ engine_add_executable(sandbox
         src/main.cpp
     DEPS
         aurora::core
+        aurora::platform
 )
 
 if(ENGINE_BUILD_TESTS)

@@ -10,6 +10,7 @@ enum class MemoryTag : u8 {
     Core,
     Debug,
     Scratch, // per-thread scratch arenas: reported, never a leak
+    Platform,
     Count
 };
 
@@ -21,6 +22,7 @@ constexpr const char* memory_tag_name(MemoryTag tag) {
         case MemoryTag::Core:    return "Core";
         case MemoryTag::Debug:   return "Debug";
         case MemoryTag::Scratch: return "Scratch";
+        case MemoryTag::Platform: return "Platform";
         case MemoryTag::Count:   break;
     }
     return "?";

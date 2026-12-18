@@ -34,8 +34,8 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 | # | Sub-step | Done when | Status |
 |---|---|---|---|
 | 2.1 | Build: Debug, Development and Shipping configurations; asserts follow Development; exceptions settled | The three configurations build; asserts are on in Development and off in Shipping | Done |
-| 2.2 | Platform basics: raw time, files (UTF-8 paths, relative to the executable), thread names | Tests read a file with a non-ASCII path; the timer is monotonic | Next |
-| 2.3 | Log file and crash handler: minidump, log flush; fatal errors take the same path | A forced crash writes a minidump and the log reaches the file | |
+| 2.2 | Platform basics: raw time, files (UTF-8 paths, relative to the executable), thread names | Tests read a file with a non-ASCII path; the timer is monotonic | Done |
+| 2.3 | Log file and crash handler: minidump, log flush; fatal errors take the same path | A forced crash writes a minidump and the log reaches the file | Next |
 | 2.4 | Window: Win32, per-monitor DPI, message pump, platform events into event queues | The window resizes and handles DPI changes | |
 | 2.5 | `app::Engine` and the loop: game interface, game clock, fixed step, queued cvar writes and event-queue swaps at frame start, `aurora.cfg` read from disk | The step counter matches game time, including scale and pause; shutdown runs in reverse order with no leaks | |
 | 2.6 | Input: scancodes, Raw Input, action bindings in code and config | Input actions are logged | |

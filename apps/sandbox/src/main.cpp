@@ -1,13 +1,17 @@
 #include "core/assert.h"
+#include "core/containers/array.h"
 #include "core/cvar.h"
 #include "core/log.h"
 #include "core/memory/arena.h"
 #include "core/memory/heap.h"
 #include "core/memory/memory_report.h"
 #include "core/types.h"
+#include "platform/file.h"
+#include "platform/time.h"
 
 #include <atomic>
 #include <cstring>
+#include <string_view>
 
 using namespace aurora;
 
@@ -48,12 +52,20 @@ bool has_arg(int argc, char** argv, const char* name) {
 } // namespace
 
 int main(int argc, char** argv) {
+    const u64 start_ticks = platform::ticks_now();
     logging::add_sink(counting_sink, &g_problems);
 
     AURORA_LOG_INFO("sandbox initiated ({})", AURORA_DEBUG ? "Debug" : AURORA_DEVELOPMENT ? "Development" : "Shipping");
     AURORA_LOG_TRACE("trace only appears in Debug mode: {} + {} = {}", 2, 3, 2 + 3);
     AURORA_LOG_INFO("u64 has {} bytes, usize has {} bytes", sizeof(u64), sizeof(usize));
     AURORA_LOG_WARN("this is an example warning");
+
+    {
+        Array<char> folder(MemoryTag::Platform);
+        if (platform::executable_directory(folder)) {
+            AURORA_LOG_INFO("executable folder: {}", std::string_view(folder.data(), folder.size()));
+        }
+    }
 
     if (has_arg(argc, argv, "--assert")) {
         const i32 index = 7;
@@ -98,7 +110,8 @@ int main(int argc, char** argv) {
 
     const i32 warnings = g_problems.warnings.load();
     const i32 errors   = g_problems.errors.load();
-    AURORA_LOG_INFO("end: {} warning(s), {} error(s)", warnings, errors);
+    AURORA_LOG_INFO("end: {} warning(s), {} error(s) in {:.3f} ms", warnings, errors,
+                    platform::ticks_to_seconds(platform::ticks_now() - start_ticks) * 1000.0);
 
     memory::shutdown_report();
     return 0;

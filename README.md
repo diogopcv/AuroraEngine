@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; its first sub-step, the Debug, Development and Shipping build configurations, is done. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, and the first platform functions (raw time, files with UTF-8 paths, thread names). See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -44,7 +44,7 @@ More in [Building](docs/build.md) (presets, options, compiler flags, precompiled
 
 ### The sandbox
 
-The sandbox exercises the core layer. Optional arguments show the failure paths and set console variables:
+The sandbox exercises the core and platform layers: it logs the executable's folder and, at the end, how long the run took. Optional arguments show the failure paths and set console variables:
 
 | Argument | Debug | Development (RelWithDebInfo) | Shipping (Release) |
 |---|---|---|---|
@@ -98,6 +98,10 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 | Containers | [Choosing a container](docs/core/containers/README.md): [array and hash map](docs/core/containers/array-hash-map.md) · [dense array](docs/core/containers/dense-array.md) · [handles and handle pool](docs/core/containers/handle-pool.md) · [reference counting](docs/core/containers/ref-pool.md) |
 | Names, settings and events | [string IDs](docs/core/string-id.md) · [console variables and commands](docs/core/cvars.md) · [events and delegates](docs/core/events.md) |
 
+### Platform layer (partly implemented)
+
+[Raw time, files and thread names](docs/platform/README.md).
+
 ## Repository layout
 
 ```
@@ -107,10 +111,11 @@ AuroraEngine/
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
 │   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events
-│   └── platform/          Placeholder (step 2)
+│   └── platform/          Raw time, files, thread names (window, input and crash handling to come)
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS
-│   └── core/              Unit tests for the core layer
+│   ├── core/              Unit tests for the core layer
+│   └── platform/          Unit tests for the platform layer
 ├── CMakeLists.txt
 └── CMakePresets.json
 ```

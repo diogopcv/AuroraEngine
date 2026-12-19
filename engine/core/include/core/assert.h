@@ -21,6 +21,11 @@ using AssertHandler = bool (*)(const char* expression, const char* file, i32 lin
 
 void set_assert_handler(AssertHandler handler);
 
+// Called by AURORA_FATAL after the message is logged, before the process aborts; the platform's
+// crash handler installs one that writes a minidump. It should not return; if it does, the process aborts.
+using FatalHandler = void (*)();
+void set_fatal_handler(FatalHandler handler); // main thread, before other threads start
+
 namespace detail {
 
 bool report_failure(const char* kind, const char* expression, const char* file, i32 line, std::string_view message);

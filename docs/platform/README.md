@@ -7,11 +7,13 @@ engine/platform/
 ├── include/platform/
 │   ├── time.h      raw high-resolution time
 │   ├── file.h      whole-file reads, the executable's folder
-│   └── thread.h    thread names
+│   ├── thread.h    thread names
+│   ├── log_file.h  the log file sink
+│   └── crash.h     the crash handler: minidump and a last log line
 └── src/win32/      the Windows implementation; UTF-8 <-> UTF-16 conversion happens only here
 ```
 
-Implemented so far: raw time, file reading and thread names. The window, input, the crash handler and the log file arrive with the next sub-steps of step 2 (see the [roadmap](../roadmap.md)).
+Implemented so far: raw time, file reading, thread names, the log file and the crash handler. The window and input arrive with the next sub-steps of step 2 (see the [roadmap](../roadmap.md)).
 
 All text crosses this layer as UTF-8. Windows wants UTF-16, so the conversion happens inside `src/win32/` and nowhere else.
 
@@ -72,7 +74,7 @@ The UTF-16 path that Windows needs is a temporary on the heap under the `Platfor
 
 - Whole files only: there is no streaming, seeking or writing yet. Writing arrives with the log file; loading large assets moves to a dedicated IO thread later.
 - Paths longer than `MAX_PATH` (260 characters) are not supported.
-- Any thread may call `read_file`; the file is opened for reading with read sharing, so other readers are allowed and writers are not.
+- Any thread may call `read_file`. The file is opened with read and write sharing, so it can be read while another handle writes it (the open log file, a file the cooker is rewriting); the result is whatever had been written when its size was read.
 
 ## Thread names
 
@@ -84,10 +86,65 @@ platform::set_current_thread_name("render");
 
 Names the calling thread with `SetThreadDescription`. The name appears in the Visual Studio threads window and in crash dumps. Every thread the engine starts names itself first. The profiler gets its own thread names through its macros, once it is integrated.
 
+## Log file
+
+```cpp
+#include "platform/log_file.h"
+
+platform::open_log_file("aurora.log");   // next to the executable
+```
+
+`open_log_file(path)` creates the file (replacing an old one) and adds a [log sink](../core/logging.md#sinks) that writes every message to it, in the console's format, with Windows line endings. The path follows the [file rules](#files): UTF-8, relative to the executable's folder.
+
+- **Nothing is buffered in the process.** Each message is one `WriteFile`, so it is in the operating system's hands before the call returns: a crash right after a log call still leaves the line in the file. There is no flush to call. The cost is one system call per message, a few microseconds, which matters only if something logs in a hot loop (it should not).
+- **Lines stay whole.** A slim reader/writer lock around the write keeps lines from different threads from interleaving. It is the one lock on the logging path, like the C runtime's lock in the console sink.
+- **Other programs may read the file while the engine runs**, so it can be followed live; nothing else may write to it.
+- **Once per process, from the main thread.** A second call asserts and returns `false`. The file stays open until the process ends: sinks cannot be removed and must outlive every thread that logs, so the sink's state lives in the platform layer for the whole process, not in an engine object.
+
+If the file cannot be created, `open_log_file` logs a warning (to the console) and returns `false`; the engine runs without it.
+
+## Crash handling
+
+```cpp
+#include "platform/crash.h"
+
+platform::install_crash_handler("aurora_crash.dmp");
+```
+
+After `install_crash_handler(dump_path)`, two things end the process through the same path:
+
+| Cause | Examples |
+|---|---|
+| An **unhandled exception** | Access violation (null or dangling pointer), stack overflow, integer division by zero, a breakpoint with no debugger attached |
+| **`AURORA_FATAL`** (and `AURORA_UNREACHABLE`) | Out of memory, an exhausted reservation, a missing device. In Debug and Development the fatal error first breaks into the debugger; with no debugger attached, that breakpoint is itself the unhandled exception |
+
+The path:
+
+1. A **minidump** is written to `dump_path` (same path rules as files). It holds every thread's stack and the memory they point to, and opens in Visual Studio or WinDbg next to the executable's `.pdb`, at the line that crashed. A fatal error builds the exception from the current context, so the dump shows the `AURORA_FATAL` call.
+2. One line goes to the log file and to `stderr`: `[FATAL] crash: unhandled exception 0xC0000005 at 0x...; minidump written to aurora_crash.dmp`, or `crash: fatal error; ...`. The fatal error's own message is already in the log, logged by `AURORA_FATAL` before the crash path.
+3. The process ends: with the exception code for an exception, with exit code 3 (as `abort()`) for a fatal error. Windows shows no "stopped working" dialog.
+
+When a debugger is attached, it gets unhandled exceptions first and the handler does not run: you debug the live process instead of a dump.
+
+### What the handler does not do, and why
+
+After a crash the heap may be corrupt and the crashing thread may hold any lock. So the handler allocates nothing (the dump path is converted and stored when the handler is installed), does not go through the log sinks (it writes its line straight to the log file and to `stderr`, without their locks), and does not use the C runtime's `printf`. If two threads crash at once, the first writes the dump and the other waits until the process ends.
+
+Restrictions:
+
+- Install it **once, from the main thread, before other threads start**; a second call asserts and returns `false`. The dump path may have at most 1023 characters.
+- The dump is written from inside the crashing process. A stack overflow leaves the handler little stack, so that dump can fail; a crash in `dbghelp` itself cannot be dumped. Writing dumps from a separate process (as Crashpad does) would fix both and is deferred.
+- `abort()`, `std::terminate`, pure virtual calls and invalid arguments to C runtime functions end the process through the C runtime, not through this handler. Engine code reports such problems with `AURORA_FATAL` instead.
+- Each crash replaces the previous dump at the same path.
+
 ## Tests
 
 `tests/platform/` (`platform_tests`):
 
 - time: the frequency is positive and constant, the counter never goes backwards over 100,000 readings, a 50 ms sleep measures at least 45 ms;
 - files: a file with a non-ASCII name (`aurora_ção_日本_ü.txt`) is read byte for byte by absolute path and by a path relative to the executable; a missing file or folder is `NotFound` and leaves the array empty; an empty file gives zero bytes; reading into an array on a scratch arena works; no `Platform` memory outlives a call. The test files are written with the standard library, independently of the code under test;
-- threads: a UTF-8 name set on a thread is read back with `GetThreadDescription`.
+- threads: a UTF-8 name set on a thread is read back with `GetThreadDescription`;
+- log file: messages and warnings reach the file in the console's format; a second `open_log_file` asserts;
+- crash handler: a path that is too long is refused; a second install asserts.
+
+The crash path itself ends the process, so it is tested through the sandbox: `sandbox.crash` writes through a null pointer and `sandbox.fatal` calls `AURORA_FATAL`. Each test is a CMake script that deletes the old files, runs the sandbox and expects it to fail, then checks that the dump exists and starts with the minidump signature `MDMP`, and that the log file holds both the last message before the crash and the handler's line. On failure it prints the log file and the sandbox's output.

@@ -23,7 +23,7 @@ There are no exceptions in engine code, so a function reports expected failures 
 | Macro | Debug and Development | Shipping |
 |---|---|---|
 | `AURORA_ASSERT(cond, ...)` | Evaluates `cond`; on failure logs the expression and message, then breaks into the debugger | Not evaluated; no code generated; still type-checked |
-| `AURORA_FATAL(...)` | Logs, breaks into the debugger, aborts | Logs and aborts |
+| `AURORA_FATAL(...)` | Logs, breaks into the debugger, aborts | Logs, calls the fatal handler (with the crash handler: a minidump), aborts |
 | `AURORA_UNREACHABLE()` | Same as `AURORA_FATAL` | Same as `AURORA_FATAL` |
 
 `AURORA_ASSERTS_ENABLED` follows `AURORA_DEVELOPMENT`, so asserts run in Debug and in Development (RelWithDebInfo) and are compiled out in Shipping (Release); it can be defined explicitly to override that. Checks that are too expensive for an optimized build go under `if constexpr (AURORA_DEBUG)` instead.
@@ -67,7 +67,16 @@ void set_assert_handler(AssertHandler handler);   // nullptr restores the defaul
 
 The handler returns `true` to break into the debugger, `false` to continue. Without a handler, the engine breaks. The test runner installs a handler that counts failures and returns `false`, which is how [`CHECK_ASSERTS`](../testing.md#testing-that-an-assert-fires) works. `AURORA_FATAL` calls the handler too, but always aborts.
 
-Handler contract: it may be called from any thread at once, so it must be thread-safe; it must not log and must not throw. Set it from the main thread before other threads start. It is stored in an atomic pointer, written with release ordering and read with acquire ordering only when an assert fails, so the normal path costs nothing.
+What `AURORA_FATAL` does after logging, just before the process aborts, can also be replaced:
+
+```cpp
+using FatalHandler = void (*)();
+void set_fatal_handler(FatalHandler handler);   // main thread, before other threads start
+```
+
+The platform layer's [crash handler](../platform/README.md#crash-handling) installs one that writes a minidump and ends the process. A fatal handler should not return; if it does, the process aborts anyway.
+
+Assert handler contract: it may be called from any thread at once, so it must be thread-safe; it must not log and must not throw. Set it from the main thread before other threads start. It is stored in an atomic pointer, written with release ordering and read with acquire ordering only when an assert fails, so the normal path costs nothing.
 
 ## How other engines do it
 

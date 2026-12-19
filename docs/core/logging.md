@@ -35,7 +35,7 @@ A message is formatted into a 1024-byte buffer on the stack. Longer messages are
 
 ### Sinks
 
-Output goes through **sinks**: functions called for every message. A console sink that writes to `stderr` is registered by default. Warnings and errors also show `(file:line)`.
+Output goes through **sinks**: functions called for every message. A console sink that writes to `stderr` is registered by default. Warnings and errors also show `(file:line)`. The platform layer adds a [log file](../platform/README.md#log-file) sink, unbuffered so that a crash loses nothing.
 
 ```cpp
 void file_sink(const LogMessage& message, void* user_data) {

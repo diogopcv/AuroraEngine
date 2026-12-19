@@ -44,7 +44,7 @@ Operating-system code: time, files, threads, and later the window, input and cra
 
 | Document | Contents | Status |
 |---|---|---|
-| [Platform](platform/README.md) | Raw time, whole-file reads with UTF-8 paths relative to the executable, thread names | Partly implemented |
+| [Platform](platform/README.md) | Raw time, whole-file reads with UTF-8 paths relative to the executable, thread names, the log file, crash handling with minidumps | Partly implemented |
 
 ## Conventions used in these documents
 

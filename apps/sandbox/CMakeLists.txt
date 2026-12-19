@@ -25,4 +25,17 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME sandbox.cvar.unknown COMMAND sandbox +sandbox.missing 1)
     set_tests_properties(sandbox.cvar.unknown PROPERTIES
         PASS_REGULAR_EXPRESSION "unknown cvar \"sandbox.missing\"")
+
+    # Crash handling: a crash and a fatal error each leave a minidump and the log file next to the
+    # executable, under names of their own. A script runs the sandbox itself, because CTest reports a
+    # process that ends with an exception as a crash even under WILL_FAIL, then checks the files.
+    foreach(case crash fatal)
+        add_test(NAME sandbox.${case}
+            COMMAND ${CMAKE_COMMAND} -DSANDBOX=$<TARGET_FILE:sandbox> -DCASE=${case}
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/check_crash_files.cmake)
+    endforeach()
+
+    # The other runs share sandbox.log.
+    get_property(sandbox_tests DIRECTORY PROPERTY TESTS)
+    set_tests_properties(${sandbox_tests} PROPERTIES RESOURCE_LOCK sandbox_files)
 endif()

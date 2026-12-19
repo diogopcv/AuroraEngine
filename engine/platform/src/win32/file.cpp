@@ -32,6 +32,8 @@ FileResult open_failure(std::string_view path, DWORD error) {
 FileResult read_file(std::string_view path, Array<u8>& out) {
     out.clear();
 
+    // Write sharing lets this read a file another handle is writing, such as the open log file;
+    // the bytes are whatever was written when the size was read.
     FileHandle file;
     {
         Array<wchar_t> native(MemoryTag::Platform);
@@ -39,7 +41,7 @@ FileResult read_file(std::string_view path, Array<u8>& out) {
             AURORA_LOG_WARN("path \"{}\" is not valid UTF-8", path);
             return FileResult::Failed;
         }
-        file.handle = CreateFileW(native.data(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+        file.handle = CreateFileW(native.data(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
                                   FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     }
     if (file.handle == INVALID_HANDLE_VALUE) {

@@ -121,4 +121,6 @@ Two entries are needed because CTest ignores the exit code when it matches the o
 
 The same technique tests the [shutdown memory report](core/memory/memory-report.md): `sandbox.shutdown.clean` runs the sandbox and expects `memory: no leaks`; `sandbox.shutdown.leak` runs `sandbox --leak` and expects the injected block to be reported. Together they prove that a failing test makes the run fail and points at the right line, which is what a broken custom `main` would silently stop doing.
 
+Behavior that ends the process is tested through a CMake script, `apps/sandbox/check_crash_files.cmake`: `sandbox.crash` and `sandbox.fatal` each delete the old files, run the sandbox with `--crash` or `--fatal` and expect it to fail, then check the minidump and the log file. The script runs the sandbox itself because CTest reports a process that ends with an exception (an access violation) as a crash, which `WILL_FAIL` does not turn into a pass. Each case writes files under its own names, and every sandbox test holds the `sandbox_files` resource lock, so parallel runs (`ctest -j`) do not overwrite each other's files.
+
 The intentionally failing tests are marked `doctest::no_breaks()`, so a debugger does not stop on them.

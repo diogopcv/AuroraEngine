@@ -6,7 +6,9 @@
 #include "core/memory/heap.h"
 #include "core/memory/memory_report.h"
 #include "core/types.h"
+#include "platform/crash.h"
 #include "platform/file.h"
+#include "platform/log_file.h"
 #include "platform/time.h"
 
 #include <atomic>
@@ -49,11 +51,24 @@ bool has_arg(int argc, char** argv, const char* name) {
     return false;
 }
 
+// The argument after `name`, or `fallback`.
+const char* arg_value(int argc, char** argv, const char* name, const char* fallback) {
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::strcmp(argv[i], name) == 0) {
+            return argv[i + 1];
+        }
+    }
+    return fallback;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const u64 start_ticks = platform::ticks_now();
     logging::add_sink(counting_sink, &g_problems);
+    // Next to the executable; app::Engine will do this in its init (step 2).
+    static_cast<void>(platform::open_log_file(arg_value(argc, argv, "--log", "sandbox.log")));
+    static_cast<void>(platform::install_crash_handler(arg_value(argc, argv, "--dump", "sandbox_crash.dmp")));
 
     AURORA_LOG_INFO("sandbox initiated ({})", AURORA_DEBUG ? "Debug" : AURORA_DEVELOPMENT ? "Development" : "Shipping");
     AURORA_LOG_TRACE("trace only appears in Debug mode: {} + {} = {}", 2, 3, 2 + 3);
@@ -76,6 +91,12 @@ int main(int argc, char** argv) {
 
     if (has_arg(argc, argv, "--fatal")) {
         AURORA_FATAL("unrecoverable error example (code {})", 42);
+    }
+
+    if (has_arg(argc, argv, "--crash")) {
+        AURORA_LOG_INFO("writing through a null pointer");
+        volatile i32* volatile null_pointer = nullptr;
+        *null_pointer = 42;
     }
 
     {

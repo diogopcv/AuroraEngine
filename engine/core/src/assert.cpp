@@ -8,13 +8,19 @@ namespace aurora {
 namespace {
 
 constinit std::atomic<AssertHandler> g_assert_handler{nullptr};
+constinit std::atomic<FatalHandler>  g_fatal_handler{nullptr};
 
 static_assert(std::atomic<AssertHandler>::is_always_lock_free);
+static_assert(std::atomic<FatalHandler>::is_always_lock_free);
 
 } // namespace
 
 void set_assert_handler(AssertHandler handler) {
     g_assert_handler.store(handler, std::memory_order_release);
+}
+
+void set_fatal_handler(FatalHandler handler) {
+    g_fatal_handler.store(handler, std::memory_order_release);
 }
 
 namespace detail {
@@ -43,6 +49,10 @@ bool report_failure(const char* kind, const char* expression, const char* file, 
 }
 
 void fatal_exit() {
+    const FatalHandler handler = g_fatal_handler.load(std::memory_order_acquire);
+    if (handler != nullptr) {
+        handler();
+    }
     std::abort();
 }
 

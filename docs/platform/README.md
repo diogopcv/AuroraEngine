@@ -9,11 +9,12 @@ engine/platform/
 │   ├── file.h      whole-file reads, the executable's folder
 │   ├── thread.h    thread names
 │   ├── log_file.h  the log file sink
-│   └── crash.h     the crash handler: minidump and a last log line
+│   ├── crash.h     the crash handler: minidump and a last log line
+│   └── window.h    the application window and its events
 └── src/win32/      the Windows implementation; UTF-8 <-> UTF-16 conversion happens only here
 ```
 
-Implemented so far: raw time, file reading, thread names, the log file and the crash handler. The window and input arrive with the next sub-steps of step 2 (see the [roadmap](../roadmap.md)).
+Implemented so far: raw time, file reading, thread names, the log file, the crash handler and the window. Input arrives with a later sub-step of step 2 (see the [roadmap](../roadmap.md)).
 
 All text crosses this layer as UTF-8. Windows wants UTF-16, so the conversion happens inside `src/win32/` and nowhere else.
 
@@ -137,6 +138,58 @@ Restrictions:
 - `abort()`, `std::terminate`, pure virtual calls and invalid arguments to C runtime functions end the process through the C runtime, not through this handler. Engine code reports such problems with `AURORA_FATAL` instead.
 - Each crash replaces the previous dump at the same path.
 
+## Window
+
+```cpp
+#include "platform/window.h"
+
+platform::Window window;
+if (!window.create({.title = "Aurora", .width = 1280, .height = 720})) {
+    return false;                                  // already logged
+}
+
+for (;;) {                                         // once per frame, at frame start
+    window.pump_messages();                        // OS messages become events
+    window.events().swap();                        // this frame's events become readable
+    for (const platform::WindowEvent& event : window.events().read()) {
+        if (event.type == platform::WindowEventType::CloseRequested) { /* quit */ }
+    }
+    // ... update, render ...
+}
+```
+
+`Window` owns the Win32 window. It is created in two phases, like the engine's modules: construction does nothing, `create` returns `false` (with a warning) if the window cannot be made, and the destructor closes it. It cannot be copied or moved, because Windows keeps a pointer to the object for its messages.
+
+### Events
+
+Windows delivers messages by calling a function of the window, possibly while another message is being handled. `Window` turns them into `WindowEvent`s in an [`EventQueue`](../core/events.md): `pump_messages` handles every pending message and appends events, and the owner swaps the queue at frame start so that the frame reads one stable list.
+
+| Event | Fields | Sent when |
+|---|---|---|
+| `CloseRequested` | | The user clicks the close button or presses Alt+F4. **The window stays open**: the owner decides whether to quit, and destroying the `Window` closes it |
+| `Resized` | `width`, `height`, `dpi`, `minimized` | The client area changes size, including when it is minimized (`minimized` true; the size stays the last one, never 0×0) and restored |
+| `DpiChanged` | `dpi` | The window moves to a monitor with another scale. A `Resized` follows |
+| `FocusChanged` | `focused` | The window gains or loses keyboard focus |
+
+The current state is also available directly: `width()`, `height()`, `dpi()`, `dpi_scale()`, `is_minimized()`, `has_focus()`. `native_handle()` returns the `HWND` for the renderer's swap chain.
+
+### Sizes and DPI
+
+`create` makes the process **per-monitor DPI aware (v2)**, so Windows never stretches the window's pixels: on a 150% monitor a 1280×720 window has 1920×1080 pixels, and the renderer draws all of them.
+
+- `WindowDesc` sizes are **logical pixels**, the size at 100% scale. The window opens with that size on whatever monitor it appears.
+- Everything the window reports (`width()`, `height()`, `Resized`) is **physical pixels**, what the swap chain needs. `dpi_scale()` (`dpi() / 96`) converts between the two.
+- When the window moves to a monitor with another scale, it takes the size Windows suggests, which keeps its logical size, and reports `DpiChanged` and then `Resized`.
+
+### Restrictions
+
+- **One window per process**: a second `create` asserts and returns `false`. A new window can be created after the first is destroyed.
+- **One thread**: the window belongs to the thread that created it, and only that thread receives its messages, so `pump_messages` must run there (the main thread).
+- **The frame stops while the user drags the border or the title bar.** Windows runs its own message loop until the mouse is released, so `pump_messages` does not return in the meantime; the events arrive when it does. Rendering during the drag needs the loop to keep running from a timer or a separate thread, and is deferred.
+- No full screen, no borderless mode, no fixed size, no icon yet.
+
+`wait_for_messages()` blocks until a message arrives, for a loop with nothing else to do between messages (the sandbox's window mode). The engine loop does not use it.
+
 ## Tests
 
 `tests/platform/` (`platform_tests`):
@@ -145,6 +198,7 @@ Restrictions:
 - files: a file with a non-ASCII name (`aurora_ção_日本_ü.txt`) is read byte for byte by absolute path and by a path relative to the executable; a missing file or folder is `NotFound` and leaves the array empty; an empty file gives zero bytes; reading into an array on a scratch arena works; no `Platform` memory outlives a call. The test files are written with the standard library, independently of the code under test;
 - threads: a UTF-8 name set on a thread is read back with `GetThreadDescription`;
 - log file: messages and warnings reach the file in the console's format; a second `open_log_file` asserts;
-- crash handler: a path that is too long is refused; a second install asserts.
+- crash handler: a path that is too long is refused; a second install asserts;
+- window (hidden windows): the client area matches the logical size times the scale, and a UTF-8 title survives; a resize reports the new client area; a close request leaves the window open; a simulated move to a 200% monitor applies the suggested size and reports the new DPI; a second window asserts and a new one opens after the first is gone; no `Platform` memory outlives the window.
 
 The crash path itself ends the process, so it is tested through the sandbox: `sandbox.crash` writes through a null pointer and `sandbox.fatal` calls `AURORA_FATAL`. Each test is a CMake script that deletes the old files, runs the sandbox and expects it to fail, then checks that the dump exists and starts with the minidump signature `MDMP`, and that the log file holds both the last message before the crash and the handler's line. On failure it prints the log file and the sandbox's output.

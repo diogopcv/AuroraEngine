@@ -10,6 +10,7 @@
 #include "platform/file.h"
 #include "platform/log_file.h"
 #include "platform/time.h"
+#include "platform/window.h"
 
 #include <atomic>
 #include <cstring>
@@ -61,6 +62,40 @@ const char* arg_value(int argc, char** argv, const char* name, const char* fallb
     return fallback;
 }
 
+// Opens a window and logs its events until it is closed. The engine loop replaces this in 2.5.
+void run_window() {
+    platform::Window window;
+    if (!window.create({.title = "Aurora sandbox"})) {
+        return;
+    }
+    AURORA_LOG_INFO("window: {}x{} pixels at {} dpi", window.width(), window.height(), window.dpi());
+
+    bool open = true;
+    while (open) {
+        window.wait_for_messages();
+        window.pump_messages();
+        window.events().swap();
+        for (const platform::WindowEvent& event : window.events().read()) {
+            switch (event.type) {
+                case platform::WindowEventType::CloseRequested:
+                    AURORA_LOG_INFO("window: close requested");
+                    open = false;
+                    break;
+                case platform::WindowEventType::Resized:
+                    AURORA_LOG_INFO("window: resized to {}x{}{}", event.width, event.height,
+                                    event.minimized ? " (minimized)" : "");
+                    break;
+                case platform::WindowEventType::DpiChanged:
+                    AURORA_LOG_INFO("window: dpi changed to {} ({}%)", event.dpi, event.dpi * 100 / 96);
+                    break;
+                case platform::WindowEventType::FocusChanged:
+                    AURORA_LOG_INFO("window: focus {}", event.focused ? "gained" : "lost");
+                    break;
+            }
+        }
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -91,6 +126,10 @@ int main(int argc, char** argv) {
 
     if (has_arg(argc, argv, "--fatal")) {
         AURORA_FATAL("unrecoverable error example (code {})", 42);
+    }
+
+    if (has_arg(argc, argv, "--window")) {
+        run_window();
     }
 
     if (has_arg(argc, argv, "--crash")) {

@@ -4,5 +4,6 @@ engine_add_tests(platform
         file_tests.cpp
         thread_tests.cpp
         log_file_tests.cpp
+        window_tests.cpp
     DEPS
         aurora::platform)

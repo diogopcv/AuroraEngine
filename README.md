@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, the first platform functions (raw time, files with UTF-8 paths, thread names), and the log file and crash handler (minidumps). See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, the first platform functions (raw time, files with UTF-8 paths, thread names), the log file and crash handler (minidumps), and a DPI-aware window. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -50,6 +50,7 @@ The sandbox exercises the core and platform layers: it logs the executable's fol
 |---|---|---|---|
 | `--assert` | Logs the failed assertion and breaks into the debugger | Same as Debug | Assertion is compiled out; the program continues |
 | `--fatal` | Logs the error and breaks into the debugger; with no debugger attached, writes a minidump and ends | Same as Debug | Logs the error, writes a minidump and ends |
+| `--window` | Opens a window and logs its events (resize, DPI change, focus) until it is closed | Same | Same |
 | `--crash` | Writes through a null pointer: the crash handler writes a minidump and a last log line | Same | Same |
 | `--log name`, `--dump name` | Log file and minidump names, next to the executable (default `sandbox.log`, `sandbox_crash.dmp`) | Same | Same |
 | `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag | Same as Development |
@@ -102,7 +103,7 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 
 ### Platform layer (partly implemented)
 
-[Raw time, files, thread names, the log file and crash handling](docs/platform/README.md).
+[Raw time, files, thread names, the log file, crash handling and the window](docs/platform/README.md).
 
 ## Repository layout
 
@@ -113,7 +114,7 @@ AuroraEngine/
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
 │   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events
-│   └── platform/          Raw time, files, thread names, log file, crash handler (window and input to come)
+│   └── platform/          Raw time, files, thread names, log file, crash handler, window (input to come)
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS
 │   ├── core/              Unit tests for the core layer

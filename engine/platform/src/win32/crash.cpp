@@ -28,8 +28,13 @@ constinit std::atomic<bool> g_crashing{false};
 
 constexpr DWORD fatal_exception_code = 0xE0A0'F001; // AURORA_FATAL, raised by no one: only reported
 
+// Longest text around the dump path: "[FATAL] crash: unhandled exception ", the code and address in hex,
+// "could not write the minidump " and "\r\n" add up to about 108 bytes. The line lives on the stack of
+// the crash path, which may be a stack overflow, so it stays small.
+constexpr usize crash_line_fixed = 128;
+
 struct Line {
-    char  text[2 * max_path_units + 128];
+    char  text[max_path_units + crash_line_fixed];
     usize size = 0;
 
     void add(std::string_view s) {
@@ -109,8 +114,9 @@ void fatal_handler() {
 } // namespace
 
 bool install_crash_handler(std::string_view dump_path) {
-    AURORA_ASSERT(!g_installed.load(std::memory_order_relaxed), "the crash handler is already installed");
-    if (g_installed.load(std::memory_order_relaxed)) {
+    const bool already_installed = g_installed.load(std::memory_order_relaxed); // main thread only
+    AURORA_ASSERT(!already_installed, "the crash handler is already installed");
+    if (already_installed) {
         return false;
     }
 

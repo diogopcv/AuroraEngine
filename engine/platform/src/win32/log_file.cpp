@@ -15,6 +15,8 @@ namespace aurora::platform {
 namespace {
 
 // Process-lifetime state: sinks must outlive every thread that logs, so this is not an engine member.
+// The sink sees the handle through the sink list's release/acquire; the atomic is for the crash path,
+// which reads it without going through that list.
 constinit std::atomic<HANDLE> g_file{nullptr};
 constinit SRWLOCK             g_lock = SRWLOCK_INIT;
 
@@ -39,16 +41,24 @@ void write_all(HANDLE file, const char* text, usize size) {
     }
 }
 
+// Longest text around a message: "[LEVEL] ", "  (", the file name, ":", the line, ")" and "\r\n".
+constexpr usize line_overhead = 256;
+
 void log_file_sink(const LogMessage& message, void* /*user_data*/) {
-    char buffer[logging::max_message_length + 256];
+    char buffer[logging::max_message_length + line_overhead];
     const auto result =
         message.level >= LogLevel::Warn
             ? std::format_to_n(buffer, sizeof(buffer), "[{:<5}] {}  ({}:{})\r\n", logging::level_name(message.level),
                                message.text, file_name(message.file), message.line)
             : std::format_to_n(buffer, sizeof(buffer), "[{:<5}] {}\r\n", logging::level_name(message.level), message.text);
-    const usize size = result.size < static_cast<std::ptrdiff_t>(sizeof(buffer)) ? static_cast<usize>(result.size) : sizeof(buffer);
+    usize size = static_cast<usize>(result.size);
+    if (result.size >= static_cast<std::ptrdiff_t>(sizeof(buffer))) {
+        size                       = sizeof(buffer); // truncated: keep the line ending
+        buffer[sizeof(buffer) - 2] = '\r';
+        buffer[sizeof(buffer) - 1] = '\n';
+    }
 
-    const HANDLE file = g_file.load(std::memory_order_acquire);
+    const HANDLE file = g_file.load(std::memory_order_relaxed); // ordered by the sink list
     AcquireSRWLockExclusive(&g_lock); // keeps lines from different threads whole
     write_all(file, buffer, size);
     ReleaseSRWLockExclusive(&g_lock);
@@ -57,8 +67,9 @@ void log_file_sink(const LogMessage& message, void* /*user_data*/) {
 } // namespace
 
 bool open_log_file(std::string_view path) {
-    AURORA_ASSERT(g_file.load(std::memory_order_relaxed) == nullptr, "the log file is already open");
-    if (g_file.load(std::memory_order_relaxed) != nullptr) {
+    const bool already_open = g_file.load(std::memory_order_relaxed) != nullptr; // main thread only
+    AURORA_ASSERT(!already_open, "the log file is already open");
+    if (already_open) {
         return false;
     }
 

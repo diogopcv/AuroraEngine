@@ -44,7 +44,7 @@ The engine object, the game interface, the game clock and the main loop: [app/RE
 
 | Document | Contents | Status |
 |---|---|---|
-| [App](app/README.md) | `app::Engine` startup and shutdown, `app::Game`, the frame, `GameClock` and game time, `aurora.cfg` | Implemented |
+| [App](app/README.md) | `app::Engine` startup and shutdown, `app::Game`, the frame, `GameClock` and game time, actions and bindings, `aurora.cfg` | Implemented |
 
 ## Platform layer
 
@@ -52,7 +52,7 @@ Operating-system code: time, files, threads, and later the window, input and cra
 
 | Document | Contents | Status |
 |---|---|---|
-| [Platform](platform/README.md) | Raw time, whole-file reads with UTF-8 paths relative to the executable, thread names, the log file, crash handling with minidumps, the DPI-aware window | Partly implemented |
+| [Platform](platform/README.md) | Raw time, whole-file reads with UTF-8 paths relative to the executable, thread names, the log file, crash handling with minidumps, the DPI-aware window, keyboard and mouse input | Implemented |
 
 ## Conventions used in these documents
 

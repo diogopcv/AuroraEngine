@@ -6,6 +6,7 @@
 engine/app/
 ├── include/app/
 │   ├── engine.h      Engine, Game, EngineConfig
+│   ├── action_map.h  Action, ActionMap: input bindings
 │   └── game_clock.h  GameClock, FrameTime
 └── src/
 ```
@@ -48,10 +49,10 @@ The engine's modules are **members of `Engine`, in dependency order**. The const
 What `init` does, in order:
 
 1. Opens the **log file** and installs the **crash handler** (see the [platform layer](../platform/README.md)), so everything after them is in the log and a crash during startup leaves a minidump. Either may fail with a warning; the engine goes on without it.
-2. Collects **startup cvar values**: the configuration file (`aurora.cfg` next to the executable, one `name value` per line; a missing file is normal), then the command line (`+name value`), so the command line wins. Values wait until their cvar registers.
-3. Registers the engine's own cvars and commands (below).
+2. Registers the engine's own cvars and commands (below), so the configuration file can use them.
+3. Reads **startup settings**: the configuration file (`aurora.cfg` next to the executable, one `name value` per line; a missing file is normal), then the command line (`+name value`), so the command line wins. A value for a cvar that is not registered yet waits until it is; a line naming an engine command, such as `bind space jump`, runs at once.
 4. Creates the **window**, unless `EngineConfig::window` is `false` (headless, for tests and tools). If the window cannot be created, `init` fails.
-5. Lets the game register its cvars (`Game::register_cvars`), then **warns about every startup value whose cvar never registered** (a typo in `aurora.cfg` shows up here, by name).
+5. Lets the game register its cvars (`Game::register_cvars`) and its actions and default bindings (`Game::register_actions`), then **warns about every startup value whose cvar never registered and every binding whose action never registered** (a typo in `aurora.cfg` shows up here, by name).
 6. Calls `Game::init`; if it returns `false`, `init` fails.
 
 The destructor calls `Game::shutdown` first, if the game's init succeeded, while every module still exists, and logs a summary line. Then the members are destroyed: the clock, the window, the cvars, and the cvar registry last, because every cvar registered in it must be gone before it.
@@ -76,7 +77,7 @@ Paths are relative to the executable's folder.
 frame start ─> fixed steps (0..N) ─> frame update ─> (render, from step 4)
 ```
 
-1. **Frame start**, on the main thread: the real time of the last frame is measured; the window's messages are handled and its event queue is swapped, so this frame reads the events since the last one; a close request ends the loop after this frame; then the cvar writes and commands queued since the last frame are applied, so every cvar holds one value for the whole frame.
+1. **Frame start**, on the main thread: the real time of the last frame is measured; the input's per-frame part is cleared; the window's messages are handled (keyboard and mouse included) and its event queue is swapped, so this frame reads the events since the last one; a close request ends the loop after this frame; the cvar writes and commands queued since the last frame are applied, so every cvar holds one value for the whole frame; then every action is recomputed from the input.
 2. **Fixed steps**: the game clock turns the frame's real time into whole steps of game time, and `Game::fixed_update` runs once per step. Simulation goes here.
 3. **Frame update**: `Game::frame_update` runs once, with `alpha`, the fraction of a step left over, for interpolating between the last two steps when drawing.
 
@@ -116,11 +117,49 @@ while (clock.next_step()) { fixed_update(clock.step_time()); }
 frame_update(clock.frame_time());
 ```
 
+## Actions
+
+Game code does not ask whether the space bar is down; it asks whether **jump** was pressed. An `Action` is a named thing the player does, a member of its owner like a cvar, and the `ActionMap` (owned by the engine) binds keys and mouse buttons to it.
+
+```cpp
+struct MyGame final : app::Game {
+    app::Action jump{"jump", "Jumps"};
+
+    void register_actions(app::ActionMap& actions) override {
+        actions.add(jump);
+        actions.bind("jump", platform::InputCode::key(platform::Key::Space));   // a default
+    }
+    void frame_update(app::Engine&, const app::FrameTime&) override {
+        if (jump.pressed()) { /* ... */ }
+    }
+};
+```
+
+| `Action` | |
+|---|---|
+| `down()` | Any of its inputs is held |
+| `pressed()` | It went down this frame. With two bindings, the second does not press it again while the first is held |
+| `released()` | It went up this frame. A tap within one frame gives both `pressed()` and `released()` |
+
+Bindings:
+
+- **In code**: `ActionMap::bind(action, input)` in `register_actions`, for the defaults.
+- **In the configuration file or the console**: `bind <input> <action>`, for example `bind mouse_right jump`. Inputs are named by their position on a US keyboard, whatever the player's layout (`w` is the key below `2`), and mouse buttons are `mouse_left`, `mouse_right`, `mouse_middle`, `mouse_x1`, `mouse_x2`; the full list is in the [platform layer](../platform/README.md#input).
+- An action may have several bindings; binding the same input twice does nothing. `unbind <action>` removes all of an action's bindings.
+- The configuration file is read before the game registers its actions, so its bindings come first and the game's defaults are added after them. A configuration file therefore adds to the defaults; it cannot remove them yet.
+
+**Actions and fixed steps.** `pressed()` and `released()` hold for the whole frame. A frame may run several fixed steps or none, so a press read in `fixed_update` is seen by every step of that frame, or by none. Read presses in `frame_update` and hand the result to the simulation; `down()` is safe anywhere.
+
+Raw values (mouse motion, the wheel, the cursor position) come from `Engine::input()`.
+
 ## Commands
 
 | Command | |
 |---|---|
 | `quit` | Ends the loop after this frame |
+| `bind <input> <action>` | Adds a binding |
+| `unbind <action>` | Removes every binding of the action |
+| `bindings` | Lists every binding, marking those whose action does not exist |
 
 ## Restrictions
 
@@ -133,6 +172,7 @@ frame_update(clock.frame_time());
 `tests/app/` (`app_tests`):
 
 - game clock: frames at the step rate give one step each and game time is exactly steps times the step; faster frames accumulate and slower ones run several steps; at irregular frame times the step count stays within one step of the accumulated time; the scale changes game time and not real time; pausing keeps the leftover; a 5 s frame runs 15 steps; `step_time` and `frame_time` describe the step and the frame;
+- actions: a key drives its action through pressed, held and released; a second binding does not press again while the first is held; a tap within one frame presses and releases; a binding may come before its action, and one that never finds it is reported; `bind`, `unbind` and `bindings` work as commands; duplicate and invalid names assert; the engine reads bindings from its configuration file before the game adds its own; memory is counted and freed;
 - engine (headless): the game's steps run in order until it quits, and its shutdown runs once, after the loop and before the engine is gone; a game that fails to initialize fails `init` and is not shut down; cvars come from the configuration file and the command line wins; the `quit` command ends the loop; a paused engine runs frames and no steps; the engine frees all its memory; a second `init` asserts.
 
-The sandbox runs the loop under CTest too: `sandbox +sandbox.steps 30 +time.scale 4` must report exactly 0.500 s of game time.
+The sandbox runs the loop under CTest too: `sandbox +sandbox.steps 30 +time.scale 4` must report exactly 0.500 s of game time, and a plain run must show the bindings from its `sandbox.cfg` before the ones from code.

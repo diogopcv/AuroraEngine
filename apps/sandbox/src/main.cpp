@@ -16,6 +16,7 @@
 #include <string_view>
 
 using namespace aurora;
+using app::Action;
 
 namespace {
 
@@ -59,9 +60,42 @@ struct SandboxGame final : app::Game {
     CVar<i32> square_count{"sandbox.square_count", 1000, "How many squares the scratch example adds up"};
     CVar<i32> steps{"sandbox.steps", 0, "Fixed steps to run before quitting; 0 runs until the window closes"};
 
+    Action jump{"jump", "Logged when pressed and released"};
+    Action pause{"pause", "Toggles time.paused"};
+    Action quit{"quit_game", "Ends the sandbox"};
+
     void register_cvars(CVarRegistry& registry) override {
         registry.add(square_count);
         registry.add(steps);
+    }
+
+    // Default bindings in code; sandbox.cfg adds to them.
+    void register_actions(app::ActionMap& actions) override {
+        actions.add(jump);
+        actions.add(pause);
+        actions.add(quit);
+        actions.bind("jump", platform::InputCode::key(platform::Key::Space));
+        actions.bind("jump", platform::InputCode::mouse(platform::MouseButton::Left));
+        actions.bind("pause", platform::InputCode::key(platform::Key::P));
+        actions.bind("quit_game", platform::InputCode::key(platform::Key::Escape));
+    }
+
+    bool init(app::Engine& engine) override {
+        for (const Action* action : {&jump, &pause, &quit}) {
+            char  text[128] = {};
+            usize size      = 0;
+            engine.actions().for_each_binding(action->id(), [&](platform::InputCode input) {
+                const std::string_view name = platform::input_name(input);
+                const std::string_view sep  = size == 0 ? "" : ", ";
+                if (size + sep.size() + name.size() < sizeof(text)) {
+                    std::memcpy(text + size, sep.data(), sep.size());
+                    std::memcpy(text + size + sep.size(), name.data(), name.size());
+                    size += sep.size() + name.size();
+                }
+            });
+            AURORA_LOG_INFO("action {}: {}", action->name(), std::string_view(text, size));
+        }
+        return true;
     }
 
     void fixed_update(app::Engine& engine, const app::FrameTime& time) override {
@@ -72,8 +106,26 @@ struct SandboxGame final : app::Game {
     }
 
     void frame_update(app::Engine& engine, const app::FrameTime& time) override {
+        if (jump.pressed()) {
+            AURORA_LOG_INFO("input: jump pressed");
+        }
+        if (jump.released()) {
+            AURORA_LOG_INFO("input: jump released");
+        }
+        if (pause.pressed()) {
+            const bool paused = engine.clock().paused();
+            engine.cvars().execute(paused ? "time.paused 0" : "time.paused 1"); // applies at the next frame start
+        }
+        if (quit.pressed()) {
+            engine.request_quit();
+        }
         if (!engine.has_window()) {
             return;
+        }
+        const platform::InputState& input = engine.input();
+        if (input.mouse_dx() != 0 || input.mouse_dy() != 0 || input.wheel() != 0.0f) {
+            AURORA_LOG_TRACE("input: mouse {:+} {:+}, wheel {:+.2f}, cursor {} {}", input.mouse_dx(), input.mouse_dy(),
+                             input.wheel(), input.cursor_x(), input.cursor_y());
         }
         for (const platform::WindowEvent& event : engine.window().events().read()) {
             switch (event.type) {

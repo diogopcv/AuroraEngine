@@ -41,7 +41,8 @@ void read_config_file(CVarRegistry& cvars, std::string_view path) {
 Engine::Engine()
     : cvars_(MemoryTag::App),
       time_scale_("time.scale", 1.0f, "Game time per real second (0 stops it, 0.5 is slow motion)"),
-      time_paused_("time.paused", false, "Stops game time; real time and frames go on") {}
+      time_paused_("time.paused", false, "Stops game time; real time and frames go on"),
+      actions_(MemoryTag::App) {}
 
 Engine::~Engine() {
     if (game_ != nullptr) {
@@ -68,14 +69,16 @@ bool Engine::init(const EngineConfig& config, Game& game) {
     }
     AURORA_LOG_INFO("engine: starting ({})", AURORA_DEBUG ? "Debug" : AURORA_DEVELOPMENT ? "Development" : "Shipping");
 
-    // Pending values: the configuration file, then the command line, so the command line wins.
-    read_config_file(cvars_, config.config_file);
-    cvars_.set_pending_from_command_line(config.argc, config.argv);
-
-    // Modules in member order; each registers its cvars as it starts.
+    // The engine's cvars and commands come first, so the configuration file can run its commands
+    // (bind) and set engine cvars directly; game cvars wait as pending values until the game registers.
     cvars_.add(time_scale_);
     cvars_.add(time_paused_);
     cvars_.add_command("quit", quit_command, this, "Ends the main loop after this frame");
+    actions_.register_commands(cvars_);
+
+    // The configuration file, then the command line, so the command line wins.
+    read_config_file(cvars_, config.config_file);
+    cvars_.set_pending_from_command_line(config.argc, config.argv);
 
     if (config.window) {
         if (!window_.create(config.window_desc)) {
@@ -85,7 +88,9 @@ bool Engine::init(const EngineConfig& config, Game& game) {
     }
 
     game.register_cvars(cvars_);
+    game.register_actions(actions_);
     cvars_.report_unknown_pending();
+    actions_.report_unknown_bindings();
 
     if (!game.init(*this)) {
         AURORA_LOG_ERROR("engine: the game failed to initialize");
@@ -112,6 +117,7 @@ void Engine::frame() {
     const f64 real_seconds = platform::ticks_to_seconds(now - last_ticks_);
     last_ticks_ = now;
 
+    window_.input().begin_frame();
     if (window_.is_open()) {
         if (window_.is_minimized()) {
             window_.wait_for_messages(); // nothing to show: sleep until restored or closed
@@ -125,6 +131,7 @@ void Engine::frame() {
         }
     }
     cvars_.apply_queued();
+    actions_.update(window_.input()); // after the commands, so a bind takes effect this frame
 
     clock_.set_scale(time_scale_.get());
     clock_.set_paused(time_paused_.get());

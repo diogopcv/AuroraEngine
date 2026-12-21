@@ -49,6 +49,8 @@ public:
 
 **Startup values wait for their cvar.** The configuration file and the command line are read before any module exists, so their values are kept as *pending* until the cvar with that name registers; `add` then applies it. At the end of startup, `report_unknown_pending` warns about names that no module registered (usually a typo) and drops them.
 
+**Startup lines may also run commands.** If a line's name is a command that is already registered, it runs at once, with the rest of the line as its arguments: `bind space jump` in a configuration file, or `+bind "space jump"` on the command line. Only commands registered before the file is read can run this way (the engine registers its own first); a command registered later is not run, and its name is reported as unknown.
+
 ```
 set_pending_from_config(text)        ─┐  pending: name → value text
 set_pending_from_command_line(argv)  ─┘  (a later value replaces an earlier one)

@@ -136,7 +136,12 @@ void CVarRegistry::set_pending(std::string_view name, std::string_view value) {
     const StringId id = lookup_id(name);
     if (Entry* const entry = entries_.find(id); entry != nullptr) {
         if (entry->cvar == nullptr) {
-            AURORA_LOG_WARN("cvar: \"{}\" is a command, not a cvar", name);
+            // A startup command (`bind space jump` in a config file): runs now, the value split into arguments.
+            const TokenizedLine tokens = tokenize_command(value);
+            if (tokens.truncated) {
+                AURORA_LOG_WARN("cvar: \"{}\" has more than {} words; the rest is ignored", name, max_command_tokens);
+            }
+            entry->fn(tokens.span(), entry->user_data);
             return;
         }
         static_cast<void>(assign(*entry->cvar, value, "startup"));

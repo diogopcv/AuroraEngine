@@ -131,6 +131,29 @@ TEST_CASE("one window at a time; a new one can open after the first is gone") {
     CHECK(again.create({.visible = false}));
 }
 
+TEST_CASE("losing focus releases held input; mouse moves set the cursor") {
+    platform::Window window;
+    REQUIRE(window.create({.visible = false}));
+    window.input().begin_frame();
+    window.input().set(platform::InputCode::key(platform::Key::W), true);
+
+    window.input().begin_frame();
+    SendMessageW(hwnd_of(window), WM_KILLFOCUS, 0, 0);
+    CHECK_FALSE(window.input().is_down(platform::Key::W));
+    CHECK(window.input().was_released(platform::Key::W));
+
+    SendMessageW(hwnd_of(window), WM_MOUSEMOVE, 0, MAKELPARAM(123, 45));
+    CHECK(window.input().cursor_x() == 123);
+    CHECK(window.input().cursor_y() == 45);
+}
+
+TEST_CASE("Alt alone does not open the window menu") {
+    platform::Window window;
+    REQUIRE(window.create({.visible = false}));
+    // DefWindowProc would enter the menu loop here and only return after the menu closes.
+    CHECK(SendMessageW(hwnd_of(window), WM_SYSCOMMAND, SC_KEYMENU, 0) == 0);
+}
+
 TEST_CASE("a window allocates nothing that outlives it") {
     const auto before = heap::stats(MemoryTag::Platform).live_blocks;
     {

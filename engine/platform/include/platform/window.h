@@ -2,6 +2,7 @@
 
 #include "core/containers/event_queue.h"
 #include "core/types.h"
+#include "platform/input.h"
 
 #include <string_view>
 
@@ -58,6 +59,11 @@ public:
     EventQueue<WindowEvent>&       events() { return events_; }
     const EventQueue<WindowEvent>& events() const { return events_; }
 
+    // Keyboard and mouse, from raw input while the window has focus. Call input().begin_frame()
+    // before pump_messages, once per frame.
+    InputState&       input() { return input_; }
+    const InputState& input() const { return input_; }
+
     bool  is_open() const { return handle_ != nullptr; }
     u32   width() const { return width_; }   // client area, physical pixels
     u32   height() const { return height_; }
@@ -77,6 +83,7 @@ private:
     bool                    minimized_ = false;
     bool                    focused_   = false;
     EventQueue<WindowEvent> events_{MemoryTag::Platform};
+    InputState              input_;
 };
 
 } // namespace aurora::platform

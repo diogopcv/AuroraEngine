@@ -1,5 +1,6 @@
 engine_add_layer(platform
     SOURCES
+        src/input.cpp
         src/win32/time.cpp
         src/win32/log_file.cpp
         src/win32/log_file_internal.h
@@ -16,6 +17,7 @@ engine_add_layer(platform
         include/platform/log_file.h
         include/platform/crash.h
         include/platform/window.h
+        include/platform/input.h
     DEPS
         aurora::core
 )

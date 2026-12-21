@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/action_map.h"
 #include "app/game_clock.h"
 
 #include "core/cvar.h"
@@ -20,6 +21,8 @@ public:
 
     // Called during Engine::init, before unknown cvar names are reported.
     virtual void register_cvars(CVarRegistry& /*registry*/) {}
+    // Called during Engine::init after register_cvars: add the game's actions and their default bindings.
+    virtual void register_actions(ActionMap& /*actions*/) {}
     // Called at the end of Engine::init; false makes init fail.
     virtual bool init(Engine& /*engine*/) { return true; }
     // Zero or more times per frame, once per fixed step of game time.
@@ -59,9 +62,10 @@ public:
     Engine(Engine&&)                 = delete;
     Engine& operator=(Engine&&)      = delete;
 
-    // Log file, crash handler, aurora.cfg and command line into pending cvars, engine cvars,
-    // window, the game's cvars, the unknown-name report, then the game's init. Stops at the first
-    // failure and returns false; what was started is stopped by the destructor. Once.
+    // Log file, crash handler, engine cvars and commands, aurora.cfg then the command line (cvar
+    // values wait for their cvar; commands such as bind run at once), window, the game's cvars and
+    // actions, the unknown-name reports, then the game's init. Stops at the first failure and returns
+    // false; what was started is stopped by the destructor. Once.
     [[nodiscard]] bool init(const EngineConfig& config, Game& game);
 
     // The main loop, until request_quit, a close request from the window, or the `quit` command.
@@ -71,6 +75,8 @@ public:
     void request_quit() { quit_requested_ = true; }
 
     CVarRegistry&          cvars() { return cvars_; }
+    ActionMap&             actions() { return actions_; }
+    const platform::InputState& input() const { return window_.input(); } // empty when headless
     platform::Window&      window() { return window_; }
     const GameClock&       clock() const { return clock_; }
     bool                   has_window() const { return window_.is_open(); }
@@ -83,6 +89,7 @@ private:
     CVar<f32>        time_scale_;
     CVar<bool>       time_paused_;
     platform::Window window_;
+    ActionMap        actions_;
     GameClock        clock_;
 
     Game* game_             = nullptr; // set by a successful init

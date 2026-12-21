@@ -23,6 +23,56 @@ HINSTANCE instance() {
 
 } // namespace
 
+namespace {
+
+void handle_raw_keyboard(InputState& input, const RAWKEYBOARD& keyboard) {
+    if (keyboard.MakeCode == 0 || keyboard.MakeCode == KEYBOARD_OVERRUN_MAKE_CODE || (keyboard.Flags & RI_KEY_E1) != 0) {
+        return; // unknown keys, overflow, and Pause (an E1 sequence)
+    }
+    const u16 code = static_cast<u16>(keyboard.MakeCode | ((keyboard.Flags & RI_KEY_E0) != 0 ? 0x100 : 0));
+    const InputCode key = InputCode::key(static_cast<Key>(code));
+    if (input_name(key).empty()) {
+        return; // not in the key table, including the fake shifts some keys send around themselves
+    }
+    input.set(key, (keyboard.Flags & RI_KEY_BREAK) == 0);
+}
+
+void handle_raw_mouse(InputState& input, const RAWMOUSE& mouse) {
+    if ((mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0) { // absolute positions (remote desktop, tablets) are not deltas
+        input.add_mouse_motion(mouse.lLastX, mouse.lLastY);
+    }
+    constexpr USHORT downs[] = {RI_MOUSE_BUTTON_1_DOWN, RI_MOUSE_BUTTON_2_DOWN, RI_MOUSE_BUTTON_3_DOWN,
+                                RI_MOUSE_BUTTON_4_DOWN, RI_MOUSE_BUTTON_5_DOWN};
+    constexpr USHORT ups[]   = {RI_MOUSE_BUTTON_1_UP, RI_MOUSE_BUTTON_2_UP, RI_MOUSE_BUTTON_3_UP, RI_MOUSE_BUTTON_4_UP,
+                                RI_MOUSE_BUTTON_5_UP};
+    for (u16 i = 0; i < static_cast<u16>(MouseButton::Count); ++i) {
+        if ((mouse.usButtonFlags & downs[i]) != 0) {
+            input.set(InputCode::mouse(static_cast<MouseButton>(i)), true);
+        }
+        if ((mouse.usButtonFlags & ups[i]) != 0) {
+            input.set(InputCode::mouse(static_cast<MouseButton>(i)), false);
+        }
+    }
+    if ((mouse.usButtonFlags & RI_MOUSE_WHEEL) != 0) {
+        input.add_wheel(static_cast<f32>(static_cast<SHORT>(mouse.usButtonData)) / static_cast<f32>(WHEEL_DELTA));
+    }
+}
+
+void handle_raw_input(InputState& input, HRAWINPUT handle) {
+    RAWINPUT raw{};
+    UINT     size = sizeof(raw);
+    if (GetRawInputData(handle, RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER)) == static_cast<UINT>(-1)) {
+        return; // keyboards and mice always fit in one RAWINPUT
+    }
+    if (raw.header.dwType == RIM_TYPEKEYBOARD) {
+        handle_raw_keyboard(input, raw.data.keyboard);
+    } else if (raw.header.dwType == RIM_TYPEMOUSE) {
+        handle_raw_mouse(input, raw.data.mouse);
+    }
+}
+
+} // namespace
+
 // Has access to the window's state; the window procedure forwards every message here.
 struct WindowMessages {
     static LRESULT handle(Window& window, HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -56,9 +106,26 @@ struct WindowMessages {
                 return 0;
             }
 
+            case WM_INPUT:
+                handle_raw_input(window.input_, reinterpret_cast<HRAWINPUT>(lparam));
+                return DefWindowProcW(hwnd, message, wparam, lparam); // lets the system free the input
+
+            case WM_MOUSEMOVE:
+                window.input_.set_cursor(static_cast<SHORT>(LOWORD(lparam)), static_cast<SHORT>(HIWORD(lparam)));
+                return 0;
+
+            case WM_SYSCOMMAND:
+                if ((wparam & 0xFFF0) == SC_KEYMENU) {
+                    return 0; // Alt or F10 alone would open the menu loop and stop the frame
+                }
+                return DefWindowProcW(hwnd, message, wparam, lparam);
+
             case WM_SETFOCUS:
             case WM_KILLFOCUS:
                 window.focused_ = message == WM_SETFOCUS;
+                if (!window.focused_) {
+                    window.input_.release_all(); // the key-up messages go to the window that has focus now
+                }
                 window.events_.push({.type = WindowEventType::FocusChanged, .focused = window.focused_});
                 return 0;
 
@@ -90,6 +157,10 @@ Window::~Window() {
     }
     const HWND hwnd = static_cast<HWND>(handle_);
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); // no more messages reach this object
+    RAWINPUTDEVICE devices[2] = {};
+    devices[0] = {0x01, 0x06, RIDEV_REMOVE, nullptr};
+    devices[1] = {0x01, 0x02, RIDEV_REMOVE, nullptr};
+    RegisterRawInputDevices(devices, 2, sizeof(RAWINPUTDEVICE)); // so a later window can register again
     DestroyWindow(hwnd);
     UnregisterClassW(class_name, instance());
     handle_ = nullptr;
@@ -154,6 +225,19 @@ bool Window::create(const WindowDesc& desc) {
     GetClientRect(hwnd, &client);
     width_  = static_cast<u32>(client.right - client.left);
     height_ = static_cast<u32>(client.bottom - client.top);
+
+    // Keyboard and mouse as raw input: scancodes and unaccelerated mouse counts, delivered while the
+    // window has focus. Legacy key messages still arrive, so Alt+F4 keeps working.
+    RAWINPUTDEVICE devices[2] = {};
+    devices[0].usUsagePage = 0x01; // generic desktop
+    devices[0].usUsage     = 0x06; // keyboard
+    devices[0].hwndTarget  = hwnd;
+    devices[1].usUsagePage = 0x01;
+    devices[1].usUsage     = 0x02; // mouse
+    devices[1].hwndTarget  = hwnd;
+    if (!RegisterRawInputDevices(devices, 2, sizeof(RAWINPUTDEVICE))) {
+        AURORA_LOG_WARN("could not register raw input; there will be no keyboard or mouse input: error {}", GetLastError());
+    }
 
     if (desc.visible) {
         ShowWindow(hwnd, SW_SHOW);

@@ -237,6 +237,32 @@ TEST_CASE("commands get their arguments and lines they queue run on the next app
     CHECK(cvars.count.get() == 77);
 }
 
+TEST_CASE("a registered command in a config file or on the command line runs at startup") {
+    CVarRegistry registry(MemoryTag::Core);
+    CommandLog   log{&registry, {}, 0};
+    registry.add_command("test.record", &record_command, &log, "Records its arguments");
+
+    registry.set_pending_from_config("# startup commands\ntest.record space jump\n");
+    CHECK(log.calls == 1);
+    CHECK(log.args == std::vector<std::string>{"space", "jump"});
+
+    log.args.clear();
+    const char* const argv[] = {"test", "+test.record", "mouse_left fire"};
+    registry.set_pending_from_command_line(3, argv);
+    CHECK(log.calls == 2);
+    CHECK(log.args == std::vector<std::string>{"mouse_left", "fire"});
+    CHECK(registry.report_unknown_pending() == 0);
+}
+
+TEST_CASE("a command that registers after the config was read is reported as unknown, not run") {
+    CVarRegistry registry(MemoryTag::Core);
+    registry.set_pending_from_config("test.late now\n");
+    CommandLog log{&registry, {}, 0};
+    registry.add_command("test.late", &record_command, &log, "Registered too late");
+    CHECK(log.calls == 0);
+    CHECK(registry.report_unknown_pending() == 1);
+}
+
 TEST_CASE("help and find list cvars and commands by name") {
     CVarRegistry registry(MemoryTag::Core);
     TestCVars    cvars;

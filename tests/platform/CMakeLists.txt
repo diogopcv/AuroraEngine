@@ -3,6 +3,7 @@ engine_add_tests(platform
         time_tests.cpp
         file_tests.cpp
         thread_tests.cpp
+        input_tests.cpp
         log_file_tests.cpp
         window_tests.cpp
     DEPS

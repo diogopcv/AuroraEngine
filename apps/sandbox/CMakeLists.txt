@@ -7,6 +7,11 @@ engine_add_executable(sandbox
         aurora::app
 )
 
+# The startup settings next to the executable, refreshed on every build.
+add_custom_command(TARGET sandbox POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/sandbox.cfg $<TARGET_FILE_DIR:sandbox>/sandbox.cfg
+    COMMENT "Copying sandbox.cfg")
+
 if(ENGINE_BUILD_TESTS)
     # Shutdown memory report: a clean exit reports no leaks; --leak injects one.
     add_test(NAME sandbox.shutdown.clean COMMAND sandbox)
@@ -26,6 +31,11 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME sandbox.cvar.unknown COMMAND sandbox +sandbox.missing 1)
     set_tests_properties(sandbox.cvar.unknown PROPERTIES
         PASS_REGULAR_EXPRESSION "unknown cvar \"sandbox.missing\"")
+
+    # sandbox.cfg is read before the game registers its actions, so its bindings come first.
+    add_test(NAME sandbox.config COMMAND sandbox)
+    set_tests_properties(sandbox.config PROPERTIES
+        PASS_REGULAR_EXPRESSION "action jump: j, mouse_right, space, mouse_left")
 
     # The engine loop: 30 fixed steps at four times real speed are exactly half a second of game time.
     add_test(NAME sandbox.loop COMMAND sandbox +sandbox.steps 30 +time.scale 4)

@@ -142,7 +142,9 @@ public:
     void add_command(const char* name, CommandFn fn, void* user_data, const char* help);
 
     // A value for a cvar that registers later; replaces an earlier value for the same name. If the
-    // cvar is already registered, the value applies now. Values ignore ReadOnly.
+    // cvar is already registered, the value applies now. Values ignore ReadOnly. If `name` is a
+    // registered command, it runs now with `value` split into arguments (startup commands such as
+    // `bind space jump`); a command registered later is not run, and its name is reported as unknown.
     void set_pending(std::string_view name, std::string_view value);
 
     // aurora.cfg text: one `name value` per line; blank lines and lines starting with # or // skipped.

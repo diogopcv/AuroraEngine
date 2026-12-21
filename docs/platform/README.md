@@ -10,11 +10,12 @@ engine/platform/
 │   ├── thread.h    thread names
 │   ├── log_file.h  the log file sink
 │   ├── crash.h     the crash handler: minidump and a last log line
-│   └── window.h    the application window and its events
+│   ├── window.h    the application window and its events
+│   └── input.h     keyboard and mouse state, key names
 └── src/win32/      the Windows implementation; UTF-8 <-> UTF-16 conversion happens only here
 ```
 
-Implemented so far: raw time, file reading, thread names, the log file, the crash handler and the window. Input arrives with a later sub-step of step 2 (see the [roadmap](../roadmap.md)).
+Implemented: raw time, file reading, thread names, the log file, the crash handler, the window, and keyboard and mouse input.
 
 All text crosses this layer as UTF-8. Windows wants UTF-16, so the conversion happens inside `src/win32/` and nowhere else.
 
@@ -190,6 +191,51 @@ The current state is also available directly: `width()`, `height()`, `dpi()`, `d
 
 `wait_for_messages()` blocks until a message arrives, for a loop with nothing else to do between messages (the sandbox's window mode). The engine loop does not use it.
 
+## Input
+
+```cpp
+const platform::InputState& input = window.input();
+if (input.was_pressed(platform::Key::Space)) { /* ... */ }
+const i32 dx = input.mouse_dx();               // raw counts this frame
+```
+
+Game code usually reads [actions](../app/README.md#actions) instead of keys; `InputState` is what actions are computed from, and the place for raw values.
+
+| `InputState` | |
+|---|---|
+| `is_down(key or button)` | Held now |
+| `was_pressed(...)`, `was_released(...)` | Went down, or up, during this frame's messages. A key pressed and released within one frame shows both |
+| `mouse_dx()`, `mouse_dy()` | Raw mouse counts this frame, unaffected by the cursor speed setting (positive y is down) |
+| `wheel()` | Wheel notches this frame, positive away from the user |
+| `cursor_x()`, `cursor_y()` | Last cursor position in the client area, physical pixels |
+
+Every frame, `begin_frame()` clears the per-frame part (presses, releases, motion, wheel) before the window's messages are handled; `app::Engine` does this at frame start.
+
+### Keys are positions, not letters
+
+The keyboard is read through **raw input**, which reports **scancodes**: which physical key moved, not which character it types. `Key::W` is the key below `2` on every keyboard, so on a French AZERTY keyboard it is the key labeled Z, and a game bound to W/A/S/D works without remapping. Keys are named after the US layout (`InputCode::key(Key::W)`, `"w"` in configuration files):
+
+| Group | Names |
+|---|---|
+| Letters and digits | `a` … `z`, `0` … `9` |
+| Function keys | `f1` … `f12` |
+| Modifiers | `left_shift`, `right_shift`, `left_ctrl`, `right_ctrl`, `left_alt`, `right_alt`, `left_super`, `right_super`, `menu`, `caps_lock` |
+| Editing and movement | `escape`, `tab`, `space`, `enter`, `backspace`, `insert`, `delete`, `home`, `end`, `page_up`, `page_down`, `up`, `down`, `left`, `right` |
+| Punctuation | `minus`, `equals`, `left_bracket`, `right_bracket`, `backslash`, `semicolon`, `apostrophe`, `grave`, `comma`, `period`, `slash`, `iso_backslash` |
+| Numeric keypad | `numpad_0` … `numpad_9`, `numpad_period`, `numpad_plus`, `numpad_minus`, `numpad_multiply`, `numpad_divide`, `numpad_enter`, `num_lock` |
+| Others | `print_screen`, `scroll_lock` |
+| Mouse | `mouse_left`, `mouse_right`, `mouse_middle`, `mouse_x1`, `mouse_x2` |
+
+Names are case-insensitive. `input_name(code)` and `input_from_name(text)` convert between codes and names.
+
+### Behavior
+
+- **Only while the window has focus.** When it loses focus, everything held is released (and reported as released), because the key-up messages go to the other window: no key stays stuck after Alt+Tab.
+- **Alt and F10 do not open the window menu.** Windows would otherwise enter its menu loop and stop the frame until the menu closed. Alt+F4 still closes the window.
+- **Auto-repeat is ignored**: holding a key gives one press.
+- Absolute mouse positions (remote desktop, some tablets) give no motion, and Pause is not reported.
+- Not supported yet: gamepads, text input (typed characters, for the console), and rebinding at runtime from a menu.
+
 ## Tests
 
 `tests/platform/` (`platform_tests`):
@@ -199,6 +245,7 @@ The current state is also available directly: `width()`, `height()`, `dpi()`, `d
 - threads: a UTF-8 name set on a thread is read back with `GetThreadDescription`;
 - log file: messages and warnings reach the file in the console's format; a second `open_log_file` asserts;
 - crash handler: a path that is too long is refused; a second install asserts;
-- window (hidden windows): the client area matches the logical size times the scale, and a UTF-8 title survives; a resize reports the new client area; a close request leaves the window open; a simulated move to a 200% monitor applies the suggested size and reports the new DPI; a second window asserts and a new one opens after the first is gone; no `Platform` memory outlives the window.
+- input: every key and mouse button has a name that maps back to it; names ignore case; a key goes down, repeats without a new press, goes up; a tap within one frame shows both; losing focus releases only what was held; mouse motion and wheel add up within a frame and reset; invalid codes assert;
+- window (hidden windows): the client area matches the logical size times the scale, and a UTF-8 title survives; a resize reports the new client area; a close request leaves the window open; a simulated move to a 200% monitor applies the suggested size and reports the new DPI; a second window asserts and a new one opens after the first is gone; losing focus releases held input and mouse moves set the cursor; Alt alone does not open the window menu; no `Platform` memory outlives the window.
 
 The crash path itself ends the process, so it is tested through the sandbox: `sandbox.crash` writes through a null pointer and `sandbox.fatal` calls `AURORA_FATAL`. Each test is a CMake script that deletes the old files, runs the sandbox and expects it to fail, then checks that the dump exists and starts with the minidump signature `MDMP`, and that the log file holds both the last message before the crash and the handler's line. On failure it prints the log file and the sandbox's output.

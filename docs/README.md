@@ -38,6 +38,14 @@ The lowest layer. Everything else builds on it. Overview: [core/README.md](core/
 | [Console variables and commands](core/cvars.md) | `CVar<T>`, `CVarRegistry`, commands, startup values, queued changes | Implemented |
 | [Events and delegates](core/events.md) | `EventQueue<T>`, `Delegate<Args...>` | Implemented |
 
+## App layer
+
+The engine object, the game interface, the game clock and the main loop: [app/README.md](app/README.md).
+
+| Document | Contents | Status |
+|---|---|---|
+| [App](app/README.md) | `app::Engine` startup and shutdown, `app::Game`, the frame, `GameClock` and game time, `aurora.cfg` | Implemented |
+
 ## Platform layer
 
 Operating-system code: time, files, threads, and later the window, input and crash handling. Overview: [platform/README.md](platform/README.md).

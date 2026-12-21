@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, the first platform functions (raw time, files with UTF-8 paths, thread names), the log file and crash handler (minidumps), and a DPI-aware window. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, the first platform functions (raw time, files with UTF-8 paths, thread names), the log file and crash handler (minidumps), a DPI-aware window, and `app::Engine` with the game clock and the fixed-step main loop. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -44,19 +44,20 @@ More in [Building](docs/build.md) (presets, options, compiler flags, precompiled
 
 ### The sandbox
 
-The sandbox exercises the core and platform layers: it logs the executable's folder and, at the end, how long the run took. Optional arguments show the failure paths and set console variables:
+The sandbox is a small game on top of `app::Engine`: it starts the engine headless (or with a window), logs the executable's folder, adds up squares on a scratch arena and, if asked, runs the main loop. Optional arguments show the failure paths, the loop and console variables:
 
 | Argument | Debug | Development (RelWithDebInfo) | Shipping (Release) |
 |---|---|---|---|
 | `--assert` | Logs the failed assertion and breaks into the debugger | Same as Debug | Assertion is compiled out; the program continues |
 | `--fatal` | Logs the error and breaks into the debugger; with no debugger attached, writes a minidump and ends | Same as Debug | Logs the error, writes a minidump and ends |
-| `--window` | Opens a window and logs its events (resize, DPI change, focus) until it is closed | Same | Same |
+| `--window` | Opens a window and runs the main loop until it is closed, logging window events and, once a second, the clock | Same | Same |
+| `+sandbox.steps N` | Runs the main loop for `N` fixed steps (at 60 per second of game time), then quits; combine with `+time.scale 4` or `+time.paused 1` | Same | Same |
 | `--crash` | Writes through a null pointer: the crash handler writes a minidump and a last log line | Same | Same |
 | `--log name`, `--dump name` | Log file and minidump names, next to the executable (default `sandbox.log`, `sandbox_crash.dmp`) | Same | Same |
 | `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag | Same as Development |
 | `+name value` | Sets a [console variable](docs/core/cvars.md) at startup, for example `+sandbox.square_count 10`; an unknown name is reported | Same | Same |
 
-Every run writes its log to `sandbox.log` next to the executable. The first log line names the configuration. See [build configurations](docs/build.md#build-configurations).
+Every run writes its log to `sandbox.log` next to the executable and reads startup cvars from `sandbox.cfg` there, if it exists. The first log line names the configuration. See [build configurations](docs/build.md#build-configurations).
 
 At exit, the sandbox prints the [shutdown memory report](docs/core/memory/memory-report.md).
 
@@ -101,6 +102,10 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 | Containers | [Choosing a container](docs/core/containers/README.md): [array and hash map](docs/core/containers/array-hash-map.md) · [dense array](docs/core/containers/dense-array.md) · [handles and handle pool](docs/core/containers/handle-pool.md) · [reference counting](docs/core/containers/ref-pool.md) |
 | Names, settings and events | [string IDs](docs/core/string-id.md) · [console variables and commands](docs/core/cvars.md) · [events and delegates](docs/core/events.md) |
 
+### App layer
+
+[`app::Engine`, the game interface, the game clock and the main loop](docs/app/README.md).
+
 ### Platform layer (partly implemented)
 
 [Raw time, files, thread names, the log file, crash handling and the window](docs/platform/README.md).
@@ -114,11 +119,13 @@ AuroraEngine/
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
 │   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events
-│   └── platform/          Raw time, files, thread names, log file, crash handler, window (input to come)
+│   ├── platform/          Raw time, files, thread names, log file, crash handler, window (input to come)
+│   └── app/               app::Engine, the game interface, the game clock and the main loop
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS
 │   ├── core/              Unit tests for the core layer
-│   └── platform/          Unit tests for the platform layer
+│   ├── platform/          Unit tests for the platform layer
+│   └── app/               Unit tests for the engine and the game clock
 ├── CMakeLists.txt
 └── CMakePresets.json
 ```

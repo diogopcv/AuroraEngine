@@ -59,7 +59,7 @@ Platform events -> Input -> Fixed-step update (0..N times) -> Extract -> Render 
 
 - The simulation runs at a fixed step of 1/60 s with an accumulator. Frame time is clamped to 0.25 s, so a long stall does not cause a burst of catch-up steps.
 - Console variable writes and commands queued during a frame are applied at the start of the next one.
-- The loop lives in `app::Engine::run`. After it returns, the servers are destroyed in reverse order, their threads are joined, and the shutdown memory report runs last.
+- The loop lives in `app::Engine::run` (implemented; see the [app layer](app/README.md)). After it returns, the servers are destroyed in reverse order, their threads are joined, and the shutdown memory report runs last.
 
 ## Threads
 

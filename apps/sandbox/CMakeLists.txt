@@ -4,6 +4,7 @@ engine_add_executable(sandbox
     DEPS
         aurora::core
         aurora::platform
+        aurora::app
 )
 
 if(ENGINE_BUILD_TESTS)
@@ -25,6 +26,11 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME sandbox.cvar.unknown COMMAND sandbox +sandbox.missing 1)
     set_tests_properties(sandbox.cvar.unknown PROPERTIES
         PASS_REGULAR_EXPRESSION "unknown cvar \"sandbox.missing\"")
+
+    # The engine loop: 30 fixed steps at four times real speed are exactly half a second of game time.
+    add_test(NAME sandbox.loop COMMAND sandbox +sandbox.steps 30 +time.scale 4)
+    set_tests_properties(sandbox.loop PROPERTIES
+        PASS_REGULAR_EXPRESSION "ran 30 steps: 0.500 s of game time")
 
     # Crash handling: a crash and a fatal error each leave a minidump and the log file next to the
     # executable, under names of their own. A script runs the sandbox itself, because CTest reports a

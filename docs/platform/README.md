@@ -34,7 +34,7 @@ const f64 seconds = platform::ticks_to_seconds(platform::ticks_now() - start);
 | `ticks_per_second()` | The counter's frequency, fixed at boot |
 | `ticks_to_seconds(ticks)` | A tick count, usually a difference, as seconds |
 
-Only differences between two readings mean anything; a single reading has no meaning as a date. This is **real time**. Game time, with time scale and pause, will be the engine's game clock, built on top of these functions; systems will receive their time from it and never call `ticks_now()` themselves.
+Only differences between two readings mean anything; a single reading has no meaning as a date. This is **real time**. Game time, with time scale and pause, is the engine's [game clock](../app/README.md#game-time), built on top of these functions; systems receive their time from it and never call `ticks_now()` themselves.
 
 Any thread may call these functions.
 
@@ -178,7 +178,7 @@ The current state is also available directly: `width()`, `height()`, `dpi()`, `d
 `create` makes the process **per-monitor DPI aware (v2)**, so Windows never stretches the window's pixels: on a 150% monitor a 1280×720 window has 1920×1080 pixels, and the renderer draws all of them.
 
 - `WindowDesc` sizes are **logical pixels**, the size at 100% scale. The window opens with that size on whatever monitor it appears.
-- Everything the window reports (`width()`, `height()`, `Resized`) is **physical pixels**, what the swap chain needs. `dpi_scale()` (`dpi() / 96`) converts between the two.
+- Everything the window reports (`width()`, `height()`, `Resized`) is **physical pixels**, what the swap chain needs. `dpi_scale()` (`dpi() / default_dpi`) converts between the two. `platform::default_dpi` is 96, Windows' 100% scale: a logical pixel is 1/96 inch.
 - When the window moves to a monitor with another scale, it takes the size Windows suggests, which keeps its logical size, and reports `DpiChanged` and then `Resized`.
 
 ### Restrictions

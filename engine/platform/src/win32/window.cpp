@@ -127,8 +127,8 @@ bool Window::create(const WindowDesc& desc) {
 
     // Size for the primary monitor's scale; corrected below if the window opens on another monitor.
     const UINT system_dpi = GetDpiForSystem();
-    RECT       rect{0, 0, MulDiv(static_cast<int>(desc.width), static_cast<int>(system_dpi), 96),
-              MulDiv(static_cast<int>(desc.height), static_cast<int>(system_dpi), 96)};
+    RECT       rect{0, 0, MulDiv(static_cast<int>(desc.width), static_cast<int>(system_dpi), static_cast<int>(default_dpi)),
+              MulDiv(static_cast<int>(desc.height), static_cast<int>(system_dpi), static_cast<int>(default_dpi))};
     AdjustWindowRectExForDpi(&rect, window_style, FALSE, 0, system_dpi);
 
     const HWND hwnd = CreateWindowExW(0, class_name, title.data(), window_style, CW_USEDEFAULT, CW_USEDEFAULT,
@@ -143,8 +143,8 @@ bool Window::create(const WindowDesc& desc) {
 
     dpi_ = GetDpiForWindow(hwnd);
     if (dpi_ != system_dpi) {
-        RECT corrected{0, 0, MulDiv(static_cast<int>(desc.width), static_cast<int>(dpi_), 96),
-                       MulDiv(static_cast<int>(desc.height), static_cast<int>(dpi_), 96)};
+        RECT corrected{0, 0, MulDiv(static_cast<int>(desc.width), static_cast<int>(dpi_), static_cast<int>(default_dpi)),
+                       MulDiv(static_cast<int>(desc.height), static_cast<int>(dpi_), static_cast<int>(default_dpi))};
         AdjustWindowRectExForDpi(&corrected, window_style, FALSE, 0, dpi_);
         SetWindowPos(hwnd, nullptr, 0, 0, corrected.right - corrected.left, corrected.bottom - corrected.top,
                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);

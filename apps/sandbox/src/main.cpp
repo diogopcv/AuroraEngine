@@ -1,3 +1,4 @@
+#include "app/engine.h"
 #include "core/assert.h"
 #include "core/containers/array.h"
 #include "core/cvar.h"
@@ -6,9 +7,7 @@
 #include "core/memory/heap.h"
 #include "core/memory/memory_report.h"
 #include "core/types.h"
-#include "platform/crash.h"
 #include "platform/file.h"
-#include "platform/log_file.h"
 #include "platform/time.h"
 #include "platform/window.h"
 
@@ -36,13 +35,6 @@ void counting_sink(const LogMessage& message, void* user_data) {
     }
 }
 
-// The sandbox's cvars, members of their owner as in every module.
-struct SandboxCVars {
-    CVar<i32> square_count{"sandbox.square_count", 1000, "How many squares the scratch example adds up"};
-
-    void register_cvars(CVarRegistry& registry) { registry.add(square_count); }
-};
-
 bool has_arg(int argc, char** argv, const char* name) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], name) == 0) {
@@ -62,92 +54,115 @@ const char* arg_value(int argc, char** argv, const char* name, const char* fallb
     return fallback;
 }
 
-// Opens a window and logs its events until it is closed. The engine loop replaces this in 2.5.
-void run_window() {
-    platform::Window window;
-    if (!window.create({.title = "Aurora sandbox"})) {
-        return;
-    }
-    AURORA_LOG_INFO("window: {}x{} pixels at {} dpi", window.width(), window.height(), window.dpi());
+// The sandbox as a game: cvars, fixed steps and window events, logged.
+struct SandboxGame final : app::Game {
+    CVar<i32> square_count{"sandbox.square_count", 1000, "How many squares the scratch example adds up"};
+    CVar<i32> steps{"sandbox.steps", 0, "Fixed steps to run before quitting; 0 runs until the window closes"};
 
-    bool open = true;
-    while (open) {
-        window.wait_for_messages();
-        window.pump_messages();
-        window.events().swap();
-        for (const platform::WindowEvent& event : window.events().read()) {
+    void register_cvars(CVarRegistry& registry) override {
+        registry.add(square_count);
+        registry.add(steps);
+    }
+
+    void fixed_update(app::Engine& engine, const app::FrameTime& time) override {
+        const i32 limit = steps.get();
+        if (limit > 0 && time.step_index + 1 >= static_cast<u64>(limit)) {
+            engine.request_quit();
+        }
+    }
+
+    void frame_update(app::Engine& engine, const app::FrameTime& time) override {
+        if (!engine.has_window()) {
+            return;
+        }
+        for (const platform::WindowEvent& event : engine.window().events().read()) {
             switch (event.type) {
                 case platform::WindowEventType::CloseRequested:
                     AURORA_LOG_INFO("window: close requested");
-                    open = false;
                     break;
                 case platform::WindowEventType::Resized:
                     AURORA_LOG_INFO("window: resized to {}x{}{}", event.width, event.height,
                                     event.minimized ? " (minimized)" : "");
                     break;
                 case platform::WindowEventType::DpiChanged:
-                    AURORA_LOG_INFO("window: dpi changed to {} ({}%)", event.dpi, event.dpi * 100 / 96);
+                    AURORA_LOG_INFO("window: dpi changed to {} ({}%)", event.dpi, event.dpi * 100 / platform::default_dpi);
                     break;
                 case platform::WindowEventType::FocusChanged:
                     AURORA_LOG_INFO("window: focus {}", event.focused ? "gained" : "lost");
                     break;
             }
         }
+        // One line per second of real time, to watch the clock (try +time.scale 0.5 or time.paused 1).
+        if (static_cast<u64>(time.real_time) != last_report_second_) {
+            last_report_second_ = static_cast<u64>(time.real_time);
+            AURORA_LOG_INFO("clock: {} frames, {} steps, {:.2f} s game time, {:.2f} s real time", time.frame_index + 1,
+                            time.step_index, time.game_time, time.real_time);
+        }
     }
-}
+
+    void shutdown(app::Engine& engine) override {
+        const app::GameClock& clock = engine.clock();
+        if (clock.step_count() > 0) {
+            AURORA_LOG_INFO("sandbox: ran {} steps: {:.3f} s of game time", clock.step_count(), clock.game_time());
+        }
+    }
+
+private:
+    u64 last_report_second_ = 0;
+};
 
 } // namespace
 
 int main(int argc, char** argv) {
     const u64 start_ticks = platform::ticks_now();
     logging::add_sink(counting_sink, &g_problems);
-    // Next to the executable; app::Engine will do this in its init (step 2).
-    static_cast<void>(platform::open_log_file(arg_value(argc, argv, "--log", "sandbox.log")));
-    static_cast<void>(platform::install_crash_handler(arg_value(argc, argv, "--dump", "sandbox_crash.dmp")));
 
-    AURORA_LOG_INFO("sandbox initiated ({})", AURORA_DEBUG ? "Debug" : AURORA_DEVELOPMENT ? "Development" : "Shipping");
-    AURORA_LOG_TRACE("trace only appears in Debug mode: {} + {} = {}", 2, 3, 2 + 3);
-    AURORA_LOG_INFO("u64 has {} bytes, usize has {} bytes", sizeof(u64), sizeof(usize));
-    AURORA_LOG_WARN("this is an example warning");
-
+    SandboxGame game; // outlives the engine
     {
-        Array<char> folder(MemoryTag::Platform);
-        if (platform::executable_directory(folder)) {
-            AURORA_LOG_INFO("executable folder: {}", std::string_view(folder.data(), folder.size()));
+        app::Engine engine;
+        const app::EngineConfig config{
+            .argc        = argc,
+            .argv        = argv,
+            .config_file = "sandbox.cfg",
+            .log_file    = arg_value(argc, argv, "--log", "sandbox.log"),
+            .crash_dump  = arg_value(argc, argv, "--dump", "sandbox_crash.dmp"),
+            .window      = has_arg(argc, argv, "--window"),
+            .window_desc = {.title = "Aurora sandbox"},
+        };
+        if (!engine.init(config, game)) {
+            memory::shutdown_report();
+            return 1;
         }
-    }
 
-    if (has_arg(argc, argv, "--assert")) {
-        const i32 index = 7;
-        const i32 count = 4;
-        AURORA_ASSERT(index < count, "index {} out of bounds [0, {})", index, count);
-        AURORA_LOG_INFO("continuing after assert");
-    }
+        AURORA_LOG_TRACE("trace only appears in Debug mode: {} + {} = {}", 2, 3, 2 + 3);
+        AURORA_LOG_INFO("u64 has {} bytes, usize has {} bytes", sizeof(u64), sizeof(usize));
+        AURORA_LOG_WARN("this is an example warning");
 
-    if (has_arg(argc, argv, "--fatal")) {
-        AURORA_FATAL("unrecoverable error example (code {})", 42);
-    }
+        {
+            Array<char> folder(MemoryTag::Platform);
+            if (platform::executable_directory(folder)) {
+                AURORA_LOG_INFO("executable folder: {}", std::string_view(folder.data(), folder.size()));
+            }
+        }
 
-    if (has_arg(argc, argv, "--window")) {
-        run_window();
-    }
+        if (has_arg(argc, argv, "--assert")) {
+            const i32 index = 7;
+            const i32 count = 4;
+            AURORA_ASSERT(index < count, "index {} out of bounds [0, {})", index, count);
+            AURORA_LOG_INFO("continuing after assert");
+        }
 
-    if (has_arg(argc, argv, "--crash")) {
-        AURORA_LOG_INFO("writing through a null pointer");
-        volatile i32* volatile null_pointer = nullptr;
-        *null_pointer = 42;
-    }
+        if (has_arg(argc, argv, "--fatal")) {
+            AURORA_FATAL("unrecoverable error example (code {})", 42);
+        }
 
-    {
-        // Startup order of app::Engine (step 2): pending values, registration, unknown-name report.
-        CVarRegistry cvars(MemoryTag::Core);
-        cvars.set_pending_from_command_line(argc, argv);
-        SandboxCVars sandbox_cvars;
-        sandbox_cvars.register_cvars(cvars);
-        cvars.report_unknown_pending();
-        cvars.apply_queued(); // frame start
+        if (has_arg(argc, argv, "--crash")) {
+            AURORA_LOG_INFO("writing through a null pointer");
+            volatile i32* volatile null_pointer = nullptr;
+            *null_pointer = 42;
+        }
 
-        const i32 count = sandbox_cvars.square_count.get();
+        const i32 count = game.square_count.get();
         if (count < 0) {
             AURORA_LOG_WARN("sandbox.square_count must not be negative, got {}", count);
         } else {
@@ -160,13 +175,17 @@ int main(int argc, char** argv) {
             }
             AURORA_LOG_INFO("scratch: the first {} squares add up to {}", count, sum);
         }
-    }
 
-    if (has_arg(argc, argv, "--leak")) {
-        void* leak = AURORA_ALLOC(64, 16, MemoryTag::Debug);
-        static_cast<void>(leak);
-        AURORA_LOG_INFO("leaking 64 bytes on purpose");
-    }
+        if (engine.has_window() || game.steps.get() > 0) {
+            engine.run();
+        }
+
+        if (has_arg(argc, argv, "--leak")) {
+            void* leak = AURORA_ALLOC(64, 16, MemoryTag::Debug);
+            static_cast<void>(leak);
+            AURORA_LOG_INFO("leaking 64 bytes on purpose");
+        }
+    } // ~Engine: the game's shutdown, then every module in reverse order
 
     const i32 warnings = g_problems.warnings.load();
     const i32 errors   = g_problems.errors.load();

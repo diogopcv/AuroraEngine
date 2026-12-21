@@ -1,0 +1,10 @@
+engine_add_layer(app
+    SOURCES
+        src/engine.cpp
+        src/game_clock.cpp
+        include/app/engine.h
+        include/app/game_clock.h
+    DEPS
+        aurora::core
+        aurora::platform
+)

@@ -103,4 +103,4 @@ Quake introduced cvars and the `+name value` command line, which Source's `ConVa
 
 ## Status
 
-Implemented. Reading `aurora.cfg` from disk arrives with file access in the platform layer, and the console window with the debug overlay; until then configuration text is passed as a string. Deferred: saving `Saved` cvars, value ranges, change callbacks, auto-completion.
+Implemented. The engine reads `aurora.cfg` and the command line at startup and applies queued writes at frame start (see the [app layer](../app/README.md#startup-and-shutdown)); the console window arrives with the debug overlay. Deferred: saving `Saved` cvars, value ranges, change callbacks, auto-completion.

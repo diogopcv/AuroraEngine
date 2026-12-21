@@ -42,7 +42,7 @@ usize collect(platform::Window& window, platform::WindowEventType type, platform
 }
 
 u32 scaled(u32 logical, u32 dpi) {
-    return static_cast<u32>(MulDiv(static_cast<int>(logical), static_cast<int>(dpi), 96));
+    return static_cast<u32>(MulDiv(static_cast<int>(logical), static_cast<int>(dpi), static_cast<int>(platform::default_dpi)));
 }
 
 } // namespace
@@ -53,7 +53,7 @@ TEST_CASE("a window opens with its client area scaled to the monitor") {
     platform::Window window;
     REQUIRE(window.create({.title = "Aurora test ção", .width = 640, .height = 360, .visible = false}));
     CHECK(window.is_open());
-    CHECK(window.dpi() >= 96);
+    CHECK(window.dpi() >= platform::default_dpi);
     CHECK(window.width() == scaled(640, window.dpi()));
     CHECK(window.height() == scaled(360, window.dpi()));
 
@@ -107,7 +107,7 @@ TEST_CASE("a DPI change applies the suggested size and reports both") {
     CHECK(dpi_events == 1);
     CHECK(resizes >= 1);
     CHECK(window.dpi() == 192);
-    CHECK(window.dpi_scale() == doctest::Approx(2.0f));
+    CHECK(window.dpi_scale() == doctest::Approx(2.0f)); // 192 / default_dpi
 
     RECT outer{};
     GetWindowRect(hwnd_of(window), &outer);

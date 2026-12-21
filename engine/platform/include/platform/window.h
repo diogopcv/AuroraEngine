@@ -7,6 +7,9 @@
 
 namespace aurora::platform {
 
+// Windows' reference DPI: 100% scale. A logical pixel is 1/96 inch; physical = logical * dpi / 96.
+inline constexpr u32 default_dpi = 96;
+
 enum class WindowEventType : u8 {
     CloseRequested, // the user asked to close (close button, Alt+F4); the window stays open
     Resized,        // the client area changed size; width and height in physical pixels
@@ -58,8 +61,8 @@ public:
     bool  is_open() const { return handle_ != nullptr; }
     u32   width() const { return width_; }   // client area, physical pixels
     u32   height() const { return height_; }
-    u32   dpi() const { return dpi_; }       // 96 at 100% scale
-    f32   dpi_scale() const { return static_cast<f32>(dpi_) / 96.0f; }
+    u32   dpi() const { return dpi_; } // default_dpi at 100% scale
+    f32   dpi_scale() const { return static_cast<f32>(dpi_) / static_cast<f32>(default_dpi); }
     bool  is_minimized() const { return minimized_; }
     bool  has_focus() const { return focused_; }
     void* native_handle() const { return handle_; } // HWND
@@ -70,7 +73,7 @@ private:
     void*                   handle_    = nullptr;
     u32                     width_     = 0;
     u32                     height_    = 0;
-    u32                     dpi_       = 96;
+    u32                     dpi_       = default_dpi;
     bool                    minimized_ = false;
     bool                    focused_   = false;
     EventQueue<WindowEvent> events_{MemoryTag::Platform};

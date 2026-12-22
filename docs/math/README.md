@@ -7,17 +7,19 @@ engine/math/include/math/
 ├── scalar.h    constants, angles, interpolation, approximate comparison
 ├── vec.h       Vec2, Vec3, Vec4
 ├── int_vec.h   IVec2, IVec3, UVec2
+├── mat.h       Mat3, Mat4
 └── simd.h      F32x4: four f32 in a register
 ```
 
-Implemented: scalars, vectors and SIMD. Matrices, quaternions, cameras and geometry are in the [roadmap](../roadmap.md#step-3-math).
+Implemented: scalars, vectors, matrices and SIMD. Quaternions, cameras and geometry are in the [roadmap](../roadmap.md#step-3-math).
 
 ## Conventions
 
 | Topic | Choice |
 |---|---|
 | Coordinate system | Right-handed, Y up (as in glTF): `cross(x, y)` is `z` |
-| Vectors | Column vectors |
+| Vectors | Column vectors: `M * v`, and `A * B` applies `B` first |
+| Matrices | Column-major: `m[column][row]`, the default packing of HLSL, so a `Mat4` is uploaded as it is and shaders use `mul(M, v)` |
 | Angles | Radians; `radians(90.0f)` converts |
 
 ## Vectors
@@ -48,6 +50,37 @@ The types are plain structs that start at zero. Operators work per component, `*
 
 `==` is exact. `nearly_equal(a, b, tolerance)` is absolute for values up to 1 and relative above, `1e-5` by default. It works for scalars and vectors, and is false when a value is NaN.
 
+## Matrices
+
+```cpp
+#include "math/mat.h"
+
+const Mat3 turn  = make_rotation({0, 1, 0}, radians(90.0f));
+const Mat4 world = make_mat4(turn * make_scaling({2, 2, 2}), position); // scale, then rotate, then move
+const Vec3 corner = transform_point(world, {1, 1, 1});
+```
+
+`Mat3` holds rotation and scale; `Mat4` adds translation and projection. A default matrix is the identity. An initializer lists **columns**, so a matrix written out in code looks transposed next to a textbook.
+
+| Function | Notes |
+|---|---|
+| `make_translation`, `make_mat4(linear, offset)` | Build a `Mat4` |
+| `make_scaling`, `make_rotation(axis, angle)`, `to_mat3` | Build a `Mat3`. Rotation is counterclockwise when the axis points at the viewer |
+| `transform_point`, `transform_direction` | The point version adds the translation and asserts that the matrix is affine |
+| `transpose`, `determinant` | A negative determinant means the matrix mirrors |
+| `inverse` | Any invertible matrix; asserts when the determinant is 0 |
+| `inverse_affine` | Cheaper, for matrices whose last row is (0, 0, 0, 1): everything except projections |
+| `normal_matrix` | For surface normals: plain multiplication tilts them under non-uniform scale. Normalize the result |
+| `decompose` | Splits into translation, rotation and scale. Returns `false` when there is no such split: shear, a scale of 0, or a projection |
+
+The product and both inverses of `Mat4` use SIMD inside. The matrix itself stays packed, with no extra alignment.
+
+A `Mat3` is 36 bytes. An HLSL constant buffer starts each column of a `float3x3` at a 16-byte boundary, so do not copy a `Mat3` into one; use a `Mat4` or three `Vec4`.
+
+### Against DirectXMath
+
+The tests compare results with DirectXMath, which uses row vectors and row-major storage. The two differences cancel in memory: the same transform is the same sixteen floats, with no transposition. Only the order of products changes: `XMMatrixMultiply(A, B)` is `B * A` here.
+
 ## SIMD
 
 There are two kinds of type, for two jobs:
@@ -71,7 +104,7 @@ const F32x4 distances = load(xs + i) * splat(plane.x) + load(ys + i) * splat(pla
 const u32 inside = bits(distances >= -load(radii + i)); // one bit per sphere
 ```
 
-Comparisons give a `Mask32x4`. `select` picks per lane in place of a branch; `any`, `all` and `bits` bring the answer back to ordinary code. `swizzle<X, Y, Z, W>` reorders lanes and `horizontal_sum` adds them.
+Comparisons give a `Mask32x4`. `select` picks per lane in place of a branch; `any`, `all` and `bits` bring the answer back to ordinary code. `swizzle<X, Y, Z, W>` reorders lanes and `horizontal_sum` adds them. `cross3` and `transpose` are the building blocks of the matrix inverses.
 
 - **Write ordinary vector code first.** Use `F32x4` in a loop over many objects that the [profiler](../core/profiling.md) shows is hot.
 - The instructions are SSE2, which every x64 processor has. SSE2 has no fused multiply-add, so `mul_add` rounds twice.

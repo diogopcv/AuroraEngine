@@ -3,6 +3,8 @@ engine_add_tests(math
         scalar_tests.cpp
         vec_tests.cpp
         int_vec_tests.cpp
+        mat_tests.cpp
+        mat_directxmath_tests.cpp
         simd_tests.cpp
     DEPS
         aurora::math)

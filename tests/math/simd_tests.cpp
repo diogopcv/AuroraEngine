@@ -69,4 +69,22 @@ TEST_CASE("swizzle names lanes in result order") {
     CHECK(to_vec4(swizzle<1, 2, 0, 3>(a)) == Vec4{11, 12, 10, 13});
 }
 
+TEST_CASE("cross3 matches cross and clears lane 3") {
+    const Vec3 a{1.5f, -2.0f, 0.5f};
+    const Vec3 b{0.25f, 3.0f, -1.0f};
+    CHECK(to_vec4(cross3(load(a, 7.0f), load(b, 9.0f))) == make_vec4(cross(a, b), 0.0f));
+}
+
+TEST_CASE("transpose swaps rows and columns") {
+    F32x4 a = make_f32x4(1, 2, 3, 4);
+    F32x4 b = make_f32x4(5, 6, 7, 8);
+    F32x4 c = make_f32x4(9, 10, 11, 12);
+    F32x4 d = make_f32x4(13, 14, 15, 16);
+    transpose(a, b, c, d);
+    CHECK(to_vec4(a) == Vec4{1, 5, 9, 13});
+    CHECK(to_vec4(b) == Vec4{2, 6, 10, 14});
+    CHECK(to_vec4(c) == Vec4{3, 7, 11, 15});
+    CHECK(to_vec4(d) == Vec4{4, 8, 12, 16});
+}
+
 } // TEST_SUITE("math.simd")

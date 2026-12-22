@@ -22,14 +22,14 @@ inline F32x4 splat(f32 value) { return {_mm_set1_ps(value)}; }
 inline F32x4 make_f32x4(f32 x, f32 y, f32 z, f32 w) { return {_mm_setr_ps(x, y, z, w)}; }
 
 inline F32x4 load(const f32* four_floats) { return {_mm_loadu_ps(four_floats)}; }
-inline F32x4 load(const Vec4& v) { return {_mm_setr_ps(v.x, v.y, v.z, v.w)}; }
+inline F32x4 load(const Vec4& v) { return {_mm_loadu_ps(&v.x)}; }
 inline F32x4 load(const Vec3& v, f32 w) { return {_mm_setr_ps(v.x, v.y, v.z, w)}; }
 
 inline void store(f32* four_floats, F32x4 a) { _mm_storeu_ps(four_floats, a.v); }
 inline Vec4 to_vec4(F32x4 a) {
-    f32 lanes[4];
-    store(lanes, a);
-    return {lanes[0], lanes[1], lanes[2], lanes[3]};
+    Vec4 result;
+    _mm_storeu_ps(&result.x, a.v);
+    return result;
 }
 
 inline F32x4 operator+(F32x4 a, F32x4 b) { return {_mm_add_ps(a.v, b.v)}; }
@@ -69,6 +69,16 @@ template <u32 X, u32 Y, u32 Z, u32 W>
 F32x4 swizzle(F32x4 a) {
     static_assert(X < 4 && Y < 4 && Z < 4 && W < 4);
     return {_mm_shuffle_ps(a.v, a.v, _MM_SHUFFLE(W, Z, Y, X))};
+}
+
+// Lanes 0 to 2 as vectors; lane 3 of the result is 0 for finite input.
+inline F32x4 cross3(F32x4 a, F32x4 b) {
+    return swizzle<1, 2, 0, 3>(a * swizzle<1, 2, 0, 3>(b) - swizzle<1, 2, 0, 3>(a) * b);
+}
+
+// Treats the four registers as the rows of a 4x4 matrix and swaps rows and columns in place.
+inline void transpose(F32x4& a, F32x4& b, F32x4& c, F32x4& d) {
+    _MM_TRANSPOSE4_PS(a.v, b.v, c.v, d.v);
 }
 
 // The sum of the four lanes.

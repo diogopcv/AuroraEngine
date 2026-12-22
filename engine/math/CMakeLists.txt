@@ -1,9 +1,11 @@
 engine_add_layer(math
     SOURCES
+        src/mat.cpp
         src/vec.cpp
         include/math/scalar.h
         include/math/vec.h
         include/math/int_vec.h
+        include/math/mat.h
         include/math/simd.h
     DEPS
         aurora::core)

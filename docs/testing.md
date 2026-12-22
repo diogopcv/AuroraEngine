@@ -100,8 +100,10 @@ Each layer has one test executable, created by `engine_add_tests()`:
 # tests/math/CMakeLists.txt
 engine_add_tests(math
     SOURCES
+        scalar_tests.cpp
         vec_tests.cpp
-        mat_tests.cpp
+        int_vec_tests.cpp
+        simd_tests.cpp
     DEPS
         aurora::math)
 ```

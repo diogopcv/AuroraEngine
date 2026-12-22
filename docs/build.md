@@ -57,6 +57,7 @@ Engine targets (layers, executables, tests) get, through `engine_configure_targe
 - MSVC: `/W4 /permissive- /utf-8 /Zc:preprocessor /Zc:__cplusplus /MP /EHsc`, plus `/WX`. `/EHsc` is also in CMake's default flags; it is stated here so the build does not depend on them. Engine code neither throws nor catches, but exceptions stay enabled in the compiler: the standard library is not supported with them off, and tests (doctest) need them.
 - Other compilers: `-Wall -Wextra -Wpedantic -Wshadow`, plus `-Werror`.
 - C++20, without compiler extensions.
+- No `/arch` flag: the code targets SSE2, which every x64 processor has, so no processor check is needed at startup.
 - `AURORA_DEBUG=1` in Debug and `AURORA_DEVELOPMENT=1` in Debug and RelWithDebInfo, as public definitions, so every translation unit sees the same values.
 
 Third-party libraries are built with their own flags, and their headers are included as system headers, so our warning level does not apply to them.
@@ -80,9 +81,11 @@ Engine headers are not precompiled, so changing an engine header does not rebuil
 # engine/math/CMakeLists.txt
 engine_add_layer(math
     SOURCES
-        src/mat4.cpp
+        src/vec.cpp
+        include/math/scalar.h
         include/math/vec.h
-        include/math/mat4.h
+        include/math/int_vec.h
+        include/math/simd.h
     DEPS
         aurora::core)
 ```

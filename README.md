@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. Step 2, the platform layer and the engine loop, is complete: the Debug, Development and Shipping build configurations, raw time, files with UTF-8 paths, thread names, the log file and crash handler (minidumps), a DPI-aware window, `app::Engine` with the game clock and the fixed-step main loop, keyboard and mouse input with action bindings, and profiling with Tracy. Next: step 3, math. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. Step 2, the platform layer and the engine loop, is complete: the Debug, Development and Shipping build configurations, raw time, files with UTF-8 paths, thread names, the log file and crash handler (minidumps), a DPI-aware window, `app::Engine` with the game clock and the fixed-step main loop, keyboard and mouse input with action bindings, and profiling with Tracy. Step 3, math, is in progress: vectors and SIMD are done, matrices are next. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -108,6 +108,10 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 
 [`app::Engine`, the game interface, the game clock, the main loop and input actions](docs/app/README.md).
 
+### Math layer
+
+[Scalar helpers, vectors and SIMD](docs/math/README.md).
+
 ### Platform layer
 
 [Raw time, files, thread names, the log file, crash handling, the window and input](docs/platform/README.md).
@@ -121,11 +125,13 @@ AuroraEngine/
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
 │   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events, profiling
+│   ├── math/              Scalar helpers, vectors, SIMD
 │   ├── platform/          Raw time, files, thread names, log file, crash handler, window, keyboard and mouse
 │   └── app/               app::Engine, the game interface, the game clock and the main loop
 ├── tests/
 │   ├── framework/         Test main (doctest) and CHECK_ASSERTS
 │   ├── core/              Unit tests for the core layer
+│   ├── math/              Unit tests for the math layer
 │   ├── platform/          Unit tests for the platform layer
 │   └── app/               Unit tests for the engine and the game clock
 ├── CMakeLists.txt
@@ -136,7 +142,7 @@ AuroraEngine/
 
 | Stage | Steps | Status |
 |---|---|---|
-| 1. Foundation | Build and core · Platform and engine loop · Math | In progress (core, platform and engine loop done) |
+| 1. Foundation | Build and core · Platform and engine loop · Math | In progress (core, platform and engine loop done; math started) |
 | 2. First image | DirectX 12 triangle · RHI · Render server and debug overlay | |
 | 3. World | ECS and hierarchy · Extract and render thread · Assets and cooker · Asynchronous loading | |
 | 4. Image and simulation | Lighting · Collision · Solver | |

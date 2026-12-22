@@ -43,6 +43,18 @@ Six stages and seventeen steps (step 9 has two parts). Each step depends only on
 
 The crash handler comes early because it helps debug the rest; the loop comes before input because input is read through the loop's queue swaps; Tracy comes last because its frame marks need the loop.
 
+## Step 3: math
+
+| # | Sub-step | Done when | Status |
+|---|---|---|---|
+| 3.1 | Scalars, `Vec2/3/4`, integer vectors, `F32x4` (four-lane SIMD) | Vector identities pass; SIMD operations match the scalar ones; loads work at any address | Done |
+| 3.2 | `Mat3` and `Mat4` with SIMD inside: product, transpose, inverse, affine inverse, normal matrix, decomposition | `M * inverse(M)` is the identity; results match DirectXMath and a scalar reference; a benchmark reports scalar against SIMD | |
+| 3.3 | `Quat` and `Transform`: axis-angle, Euler, matrix conversions, `slerp`, `nlerp` | Rotating by a quaternion and by its matrix agree; interpolation edge cases pass | |
+| 3.4 | Camera: `look_at`, reversed-Z perspective and orthographic, unproject | The near plane maps to depth 1 and infinity tends to 0; a point projected and unprojected returns | |
+| 3.5 | Geometry: plane, ray, sphere, boxes, frustum; ray casts, closest points, culling four spheres at a time | Known hits and misses; four-lane culling matches the scalar test | |
+| 3.6 | Color and packing: sRGB, `f16`, normalized integers, octahedral normals | Round trips stay within the format's precision | |
+| 3.7 | Random numbers and curves: PCG32, directions and disk points, cubic Hermite | The generator matches its reference sequence | |
+
 ## All steps
 
 | # | Step | Scope | Done when |
@@ -50,7 +62,7 @@ The crash handler comes early because it helps debug the rest; the loop comes be
 | **Stage 1** | **Foundation** | | |
 | 1 | Build and core | Sub-steps 1.1–1.12 (with 1.11a) | All sub-steps done |
 | 2 | Platform and engine loop | Win32 window (per-monitor DPI), input (scancodes, Raw Input) with action bindings, files (UTF-8 paths), raw time; platform events into event queues; `app::Engine` owning the systems, with the game clock and the fixed-step loop; Tracy instrumentation; crash handler with minidumps; a Development build configuration | The window resizes and handles DPI changes; input actions are logged; the step counter matches game time, including scale and pause; Tracy shows frames and zones; a forced crash writes a minidump and flushes the log; shutdown runs in reverse order and reports no leaks |
-| 3 | Math | Documented conventions; vectors, matrices, quaternions, transforms; camera helpers with reversed-Z projection | Unit tests pass, including comparisons with DirectXMath |
+| 3 | Math | Sub-steps 3.1–3.7: documented conventions; vectors, matrices, quaternions, transforms, SIMD; camera helpers with reversed-Z projection; geometry queries; color and packing; random numbers and curves | Unit tests pass, including comparisons with DirectXMath |
 | **Stage 2** | **First image** | | |
 | 4 | DirectX 12 triangle | Device, queue, swap chain, two frames in flight with fences, shaders compiled offline, debug layer on, the DirectX 12 Agility SDK shipped next to the executable, a clear error when the GPU lacks the required features | A triangle on screen; resizing without debug-layer errors; no leak warnings on exit |
 | 5 | RHI | Buffers and textures as handles, GPU memory management, bindless descriptors, upload ring, barriers, command lists, debug names and GPU markers | The triangle again, with no DirectX 12 call outside `rhi/d3d12/` |
@@ -80,6 +92,7 @@ The crash handler comes early because it helps debug the rest; the loop comes be
 | Logging | Synchronous sinks | Asynchronous logging, only if the profiler shows contention |
 | Memory | Single-owner allocators, per-thread scratch | Concurrent allocators for jobs (step 17), level heaps, `trim()` |
 | Containers | `Array`, `HashMap` on the heap or an arena | Level-heap source, inline storage, growing in place on an arena, raw-copy relocation, `HashSet`, an engine string type |
+| Math | Four-lane SIMD on SSE2 | Eight lanes (AVX2), 64-bit floats, noise |
 | Console | Variables, commands, config, ImGui window | Scripting |
 | Render thread | Frame packets, inline mode at startup | Switching at runtime, a separate submission thread |
 | IO | One thread, blocking reads | Overlapped IO, priorities, cancellation |

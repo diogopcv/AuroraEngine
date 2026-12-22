@@ -22,7 +22,7 @@ Servers sit side by side and never include each other. The systems that connect 
 
 `asset_formats` holds only the definitions of the cooked file formats, with no logic, and depends only on `core`. Both the cooker and the runtime `assets` module link it, so the cooker never links runtime code.
 
-Three layers exist today: `core`, `platform` (in Base) and `app` (in Game and world). See the [roadmap](roadmap.md) for the order in which the others arrive.
+Four modules exist today: `core`, `math` and `platform` (in Base) and `app` (in Game and world). See the [roadmap](roadmap.md) for the order in which the others arrive.
 
 ### The layer rule
 
@@ -123,4 +123,4 @@ Every allocation names its owner and its lifetime pattern, and the allocator fol
 - UTF-8 everywhere. Conversion to UTF-16 happens only inside Win32 code.
 - Engine code avoids deep inheritance and virtual calls on hot paths; interfaces are for boundaries such as the RHI.
 - Code comments are short and explain only what the code cannot say. Contracts and rationale live in these documents.
-- Math: right-handed, Y up, column vectors, column-major matrices, reversed-Z depth, radians.
+- Math: right-handed, Y up, column vectors, column-major matrices, reversed-Z depth, radians. Stored math types are packed `f32` without extra alignment; SIMD registers are a separate type for hot loops. See [Math](math/README.md).

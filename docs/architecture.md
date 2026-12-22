@@ -22,13 +22,13 @@ Servers sit side by side and never include each other. The systems that connect 
 
 `asset_formats` holds only the definitions of the cooked file formats, with no logic, and depends only on `core`. Both the cooker and the runtime `assets` module link it, so the cooker never links runtime code.
 
-Only `core` exists today. See the [roadmap](roadmap.md) for the order in which the others arrive.
+Three layers exist today: `core`, `platform` (in Base) and `app` (in Game and world). See the [roadmap](roadmap.md) for the order in which the others arrive.
 
 ### The layer rule
 
 Each layer is created with `engine_add_layer()` and exposes only its own `include/` folder. A layer can include only the headers of the layers it links. If `core` tried to include `"platform/window.h"`, the build would fail, because that path does not exist for `core`. The architecture is checked by the compiler, not by convention. See [Building](build.md#adding-a-layer).
 
-There is one exception: `core` calls the operating system for virtual memory, in a single file (`core/src/win32/virtual_memory.cpp`), because arenas and pools live in `core` and need pages from the OS. Everything else that touches the OS (window, input, files, time) belongs to `platform`.
+There are two exceptions in `core`. It calls the operating system for virtual memory, in a single file (`core/src/win32/virtual_memory.cpp`), because arenas and pools live in `core` and need pages from the OS. And in Debug and Development it links the Tracy profiler client publicly, because the [profiling macros](core/profiling.md) expand in every module. Everything else that touches the OS (window, input, files, time, the log file, crash handling) belongs to `platform`.
 
 The order in which layers are *implemented* is not the layer order. A system gets its first version when its first real user exists: the job system comes after the systems it will parallelize, reflection after the ECS it will describe. Layers constrain who may include whom, not when code is written.
 
@@ -39,7 +39,7 @@ The order in which layers are *implemented* is not the layer order. A system get
 3. **ECS with a transform hierarchy.** Components live in dense arrays; systems run over queries; a parent/child component keeps scene building comfortable.
 4. **Servers with handle-based APIs.** `render.create_mesh(...)` returns a handle; the world stores handles in components; systems synchronize world and servers each frame. Servers do not depend on each other.
 5. **One owner for the whole engine.** `app::Engine` holds every server as a member, in dependency order. `init()` brings them up in that order and returns `false` on failure; C++ destroys members in reverse order, so shutdown needs no list of its own. Nothing is a global object with a constructor that runs before `main`: even console variables are members of the modules that use them and are registered by `init()`. The engine also owns the game clock, which separates game time from real time, so time can be scaled or paused.
-6. **An extract step between the world and the renderer.** The renderer never reads the world. At a fixed point in the frame, the data rendering needs is copied into a frame packet. The extract systems live in `world` and write the frame-packet format that `render` defines, so `render` never includes `world`.
+6. **An extract step between the world and the renderer.** The renderer never reads the world. At a fixed point in the frame, the data rendering needs is copied into a frame packet. The extract systems live in the bridge modules and write the frame-packet format that `render` defines, so `render` never includes `world`.
 7. **A thin RHI over DirectX 12**, extracted from a working triangle rather than designed up front.
 8. **Typed event queues** instead of a global event bus.
 9. **Cooked assets only at runtime.** Source formats (glTF, PNG, HLSL) are converted offline; the runtime loads binary, GPU-ready data.
@@ -57,9 +57,10 @@ Platform events -> Input -> Fixed-step update (0..N times) -> Extract -> Render 
        +---------------------------------- next frame -------------------------------+
 ```
 
-- The simulation runs at a fixed step of 1/60 s with an accumulator. Frame time is clamped to 0.25 s, so a long stall does not cause a burst of catch-up steps.
-- Console variable writes and commands queued during a frame are applied at the start of the next one.
-- The loop lives in `app::Engine::run` (implemented; see the [app layer](app/README.md)). After it returns, the servers are destroyed in reverse order, their threads are joined, and the shutdown memory report runs last.
+- The loop lives in `app::Engine::run` (implemented; see the [app layer](app/README.md#the-frame)). Today a frame is: frame start (window messages and input, queued cvar writes and commands, actions), the fixed steps, the game's frame update. Extract, render and present join it from step 4.
+- The simulation runs at a fixed step of 1/60 s with an accumulator. Frame time is clamped to 0.25 s, so a long stall does not cause a burst of catch-up steps. Time can be scaled or paused, which changes game time and not real time.
+- Console variable writes and commands queued during a frame are applied at the start of the next one, so every value holds for a whole frame.
+- After the loop returns, the engine's modules are destroyed in reverse order, their threads are joined, the profiler (if started) stops last, and the shutdown memory report runs after the engine is gone.
 
 ## Threads
 
@@ -72,6 +73,7 @@ Aurora uses a few threads with fixed roles, and later a pool of workers.
 | IO | step 9 | File reads, watching cooked assets in development | Request and completion queues |
 | Audio | step 17 (created by miniaudio) | Mixing, in a real-time callback | Lock-free command and event queues |
 | Workers | step 17 | Nothing long-lived: jobs over ranges of data | Scheduler phases |
+| Tracy | now, only with `profiler.enabled` (Debug and Development) | The profiler's own threads | Tracy's internal queues |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/threads-dark.svg">

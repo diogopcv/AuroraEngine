@@ -1,6 +1,6 @@
 # Core layer
 
-`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, string IDs, console variables and events.
+`core` is the lowest library of the engine. Every other layer links it; it links nothing from the engine. It contains the vocabulary every file uses (types, logging, assertions), the memory infrastructure, the engine containers, string IDs, console variables, events and the profiling macros.
 
 ```
 engine/core/

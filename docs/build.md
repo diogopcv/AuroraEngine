@@ -36,7 +36,7 @@ The engine has three build configurations, mapped onto CMake's standard ones:
 | RelWithDebInfo | **Development**: playing and measuring, optimized | 0 | 1 | On | Off |
 | Release | **Shipping**: what a player runs | 0 | 0 | Off | Off |
 
-Debug is always also a Development build. Tools that exist only for developers follow `AURORA_DEVELOPMENT`: the [profiler](core/profiling.md) now, the debug overlay and console later; console variables and the configuration file exist in every configuration.
+Debug is always also a Development build. Tools that exist only for developers follow `AURORA_DEVELOPMENT`: the [profiler](core/profiling.md) now (compiled in, started only with `profiler.enabled`), the debug overlay and console later; console variables and the configuration file exist in every configuration.
 
 ### When the build environment changes
 
@@ -77,11 +77,12 @@ Engine headers are not precompiled, so changing an engine header does not rebuil
 ## Adding a layer
 
 ```cmake
-# engine/platform/CMakeLists.txt
-engine_add_layer(platform
+# engine/math/CMakeLists.txt
+engine_add_layer(math
     SOURCES
-        src/win32/window.cpp
-        include/platform/window.h
+        src/mat4.cpp
+        include/math/vec.h
+        include/math/mat4.h
     DEPS
         aurora::core)
 ```

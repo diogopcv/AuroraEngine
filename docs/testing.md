@@ -55,7 +55,7 @@ TEST_CASE("rewinding forward asserts and leaves the arena unchanged") {
 }
 ```
 
-`CHECK_ASSERTS(statement)` fails if the statement did not trigger at least one `AURORA_ASSERT`. It is compiled out when asserts are disabled (Release), together with the statement, so do not put code with needed side effects inside it.
+`CHECK_ASSERTS(statement)` fails if the statement did not trigger at least one `AURORA_ASSERT`. It is compiled out when asserts are disabled (Shipping), together with the statement, so do not put code with needed side effects inside it.
 
 This works only when the code under test has a safe way to continue after the assert, which is why engine functions check a precondition with an assert and then guard against it (`AURORA_ASSERT(index < size); if (index >= size) return;`). Fatal errors abort the process and cannot be tested this way; there are no death tests yet.
 
@@ -120,6 +120,8 @@ and `add_subdirectory(math)` in `tests/CMakeLists.txt`. A new test file is one l
 Two entries are needed because CTest ignores the exit code when it matches the output against a pattern.
 
 The same technique tests the [shutdown memory report](core/memory/memory-report.md): `sandbox.shutdown.clean` runs the sandbox and expects `memory: no leaks`; `sandbox.shutdown.leak` runs `sandbox --leak` and expects the injected block to be reported. Together they prove that a failing test makes the run fail and points at the right line, which is what a broken custom `main` would silently stop doing.
+
+Other sandbox entries check what only a whole program shows: `sandbox.cvar.command_line` and `sandbox.cvar.unknown` (startup cvars and the unknown-name report), `sandbox.config` (bindings read from `sandbox.cfg`, which the build copies next to the executable), and `sandbox.loop` (30 fixed steps report exactly 0.500 s of game time).
 
 Behavior that ends the process is tested through a CMake script, `apps/sandbox/check_crash_files.cmake`: `sandbox.crash` and `sandbox.fatal` each delete the old files, run the sandbox with `--crash` or `--fatal` and expect it to fail, then check the minidump and the log file. The script runs the sandbox itself because CTest reports a process that ends with an exception (an access violation) as a crash, which `WILL_FAIL` does not turn into a pass. Each case writes files under its own names, and every sandbox test holds the `sandbox_files` resource lock, so parallel runs (`ctest -j`) do not overwrite each other's files.
 

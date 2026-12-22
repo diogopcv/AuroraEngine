@@ -131,11 +131,11 @@ def architecture(theme):
         ("Tools", "Programs over the engine", [
             ([("apps/cooker", "sources to cooked files", 1, True, P),
               ("apps/editor", "hierarchy, inspector, gizmos", 1, True, P)], 2)]),
-        ("Game and world", "Composition and the frame", [
-            ([("app", "engine, clocks, loop", 1, True, P), ("world", "ECS, hierarchy", 1, True, P),
+        ("Game and world", "Owns the frame", [
+            ([("app", "engine, main loop", 1, True, P), ("world", "ECS, hierarchy", 1, True, P),
               ("*_bridge", "extract, server sync", 1, True, P), ("debug", "overlay, console", 1, True, P),
               ("Game code", "gameplay", 1, False, P)], 5)]),
-        ("Servers", "Independent of each other", [
+        ("Servers", "Never include each other", [
             ([("render", "server, culling, debug draw", 1, True, P),
               ("physics", "bodies, queries, solver", 1, True, P),
               ("animation", "sampling, blending, skinning", 1, True, P)], 3),
@@ -155,7 +155,7 @@ def architecture(theme):
             ([("Types", "numeric types", 1, False, T), ("Log", "lock-free sinks", 1, False, T),
               ("Assert", "handler, fatal", 1, False, T), ("Profile", "Tracy macros", 1, False, T),
               ("StringId", "64-bit name hash", 1, False, T)], 5),
-            ([("Memory", "allocators, tags", 1, False, T), ("Containers", "arrays, maps, pools", 1, False, T),
+            ([("Memory", "allocators, tags", 1, False, T), ("Containers", "arrays, maps", 1, False, T),
               ("CVars", "and commands", 1, False, T), ("Events", "typed queues", 1, False, T),
               ("SPSC queue", "lock-free ring", 1, False, T)], 5)]),
     ]
@@ -243,7 +243,7 @@ def core(theme):
     vb_x, vb_w = cols[1], cols[4] + cw - cols[1]
     svg.chip(cols[0], y_buf, cw, ch, "mimalloc", "general-purpose heap", "teal")
     svg.chip(vb_x, y_buf, vb_w, ch, "VirtualBuffer", "reserve once, commit in place, the base address never moves", "teal")
-    svg.chip(cols[0], y_vm, cw, ch, "Memory report", "per-tag leaks at shutdown", "teal")
+    svg.chip(cols[0], y_vm, cw, ch, "Memory report", "leaks per tag at exit", "teal")
     svg.chip(vb_x, y_vm, vb_w, ch, "vm:: (Win32)", "VirtualAlloc and VirtualFree: the only OS code in core", "teal")
 
     for i in (0, 1):
@@ -260,7 +260,7 @@ def core(theme):
     svg.panel(x0, 744, x1 - x0, 112, "Configuration, messaging and profiling")
     row(svg, inner0, iw, 780, 58, [("CVars and commands", "registered by modules"),
                                    ("Delegate", "rare notifications"),
-                                   ("Profile macros", "Tracy in Development")])
+                                   ("Profile macros", "Tracy, started on request")])
     svg.text(x0, 880, "Arrows mean “built on”. Containers own objects; memory provides bytes, and every "
              "allocation has an owner and a tag.", 12, 400, svg.t["muted"])
     svg.text(x0, 898, "Containers on a VirtualBuffer never move their elements; Array and HashMap move them "
@@ -277,8 +277,8 @@ def threads(theme):
     x0, x1 = 20, WIDTH - 20
     panel_bottom = 160
     svg.panel(x0, 20, x1 - x0, panel_bottom - 20, "Main thread", "Window, input, simulation, world, extract")
-    steps = [("Frame start", "apply cvars, drain queues"), ("Platform and input", "window messages"),
-             ("Fixed-step update", "systems, 0..N times"), ("Extract", "writes the frame packet")]
+    steps = [("Frame start", "messages, cvars, actions"), ("Fixed-step update", "systems, 0..N times"),
+             ("Frame update", "once, with alpha"), ("Extract", "writes the frame packet")]
     inner0, iw = x0 + 16, x1 - x0 - 32
     gap = 20
     w = (iw - 3 * gap) / 4

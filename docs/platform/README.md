@@ -74,7 +74,7 @@ The UTF-16 path that Windows needs is a temporary on the heap under the `Platfor
 
 ### Restrictions
 
-- Whole files only: there is no streaming, seeking or writing yet. Writing arrives with the log file; loading large assets moves to a dedicated IO thread later.
+- Whole files only: there is no streaming, seeking or general writing yet (the [log file](#log-file) has its own writer); loading large assets moves to a dedicated IO thread later.
 - Paths longer than `MAX_PATH` (260 characters) are not supported.
 - Any thread may call `read_file`. The file is opened with read and write sharing, so it can be read while another handle writes it (the open log file, a file the cooker is rewriting); the result is whatever had been written when its size was read.
 
@@ -189,7 +189,7 @@ The current state is also available directly: `width()`, `height()`, `dpi()`, `d
 - **The frame stops while the user drags the border or the title bar.** Windows runs its own message loop until the mouse is released, so `pump_messages` does not return in the meantime; the events arrive when it does. Rendering during the drag needs the loop to keep running from a timer or a separate thread, and is deferred.
 - No full screen, no borderless mode, no fixed size, no icon yet.
 
-`wait_for_messages()` blocks until a message arrives, for a loop with nothing else to do between messages (the sandbox's window mode). The engine loop does not use it.
+`wait_for_messages()` blocks until a message arrives, for a loop with nothing else to do between messages. The engine loop uses it while the window is minimized.
 
 ## Input
 

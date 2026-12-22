@@ -7,14 +7,14 @@
 <text x="36" y="60" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start" dominant-baseline="central">Window, input, simulation, world, extract</text>
 <rect x="36.0" y="82" width="187.0" height="56" rx="6" fill="#26215C" stroke="#AFA9EC" stroke-width="1"/>
 <text x="129.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Frame start</text>
-<text x="129.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">apply cvars, drain queues</text>
+<text x="129.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">messages, cvars, actions</text>
 <rect x="243.0" y="82" width="187.0" height="56" rx="6" fill="#26215C" stroke="#AFA9EC" stroke-width="1"/>
-<text x="336.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Platform and input</text>
-<text x="336.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">window messages</text>
+<text x="336.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Fixed-step update</text>
+<text x="336.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">systems, 0..N times</text>
 <path d="M225.0 110 L241.0 110" fill="none" stroke="#7d8590" stroke-width="1.4" marker-end="url(#arrow)"/>
 <rect x="450.0" y="82" width="187.0" height="56" rx="6" fill="#26215C" stroke="#AFA9EC" stroke-width="1"/>
-<text x="543.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Fixed-step update</text>
-<text x="543.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">systems, 0..N times</text>
+<text x="543.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Frame update</text>
+<text x="543.5" y="120.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">once, with alpha</text>
 <path d="M432.0 110 L448.0 110" fill="none" stroke="#7d8590" stroke-width="1.4" marker-end="url(#arrow)"/>
 <rect x="657.0" y="82" width="187.0" height="56" rx="6" fill="#26215C" stroke="#AFA9EC" stroke-width="1"/>
 <text x="750.5" y="102.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Extract</text>

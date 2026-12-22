@@ -41,7 +41,7 @@ bool GameClock::next_step() {
 }
 
 f32 GameClock::alpha() const {
-    // Rounding to f32 reaches 1.0f within about 6e-8 below a whole step, and a frame stopped by a
+    // Rounding to f32 reaches 1.0f within 2^-25 (about 3e-8) below a whole step, and a frame stopped by a
     // quit can leave a whole step or more: either way the contract is [0, 1).
     constexpr f32 below_one = 0x1.fffffep-1f; // the largest f32 below 1
     const f32     a         = static_cast<f32>(accumulator_ / fixed_dt_);

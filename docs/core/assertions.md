@@ -32,14 +32,14 @@ The message is optional and uses the same compile-time-checked format as [loggin
 
 ## Rules
 
-1. **Conditions never have side effects.** In Release the condition disappears. Store the result first:
+1. **Conditions never have side effects.** In Shipping the condition disappears. Store the result first:
 
    ```cpp
    const bool closed = close_handle(h);
    AURORA_ASSERT(closed);
    ```
 
-2. **Assert, then guard, when continuing is possible.** Engine functions check a precondition with an assert and then handle it anyway, so Release builds stay safe and tests can check the assert:
+2. **Assert, then guard, when continuing is possible.** Engine functions check a precondition with an assert and then handle it anyway, so Shipping builds stay safe and tests can check the assert:
 
    ```cpp
    void Pool::free(void* block) {
@@ -54,7 +54,7 @@ The message is optional and uses the same compile-time-checked format as [loggin
 
 3. **Use `AURORA_FATAL` only when the engine cannot continue**: out of memory, a missing device, an exhausted reservation.
 
-4. **Helper functions used only inside asserts** need `[[maybe_unused]]`, or Release builds warn about them.
+4. **Helper functions used only inside asserts** need `[[maybe_unused]]`, or Shipping builds warn about them.
 
 ## The assert handler
 

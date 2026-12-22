@@ -67,7 +67,7 @@
 <text x="522.2" y="613.0" font-size="12" font-weight="400" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">reserve once, commit in place, the base address never moves</text>
 <rect x="36.0" y="658" width="150.4" height="54" rx="6" fill="#04342C" stroke="#5DCAA5" stroke-width="1"/>
 <text x="111.2" y="677.0" font-size="13" font-weight="600" fill="#E1F5EE" text-anchor="middle" dominant-baseline="central">Memory report</text>
-<text x="111.2" y="695.0" font-size="12" font-weight="400" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">per-tag leaks at shutdown</text>
+<text x="111.2" y="695.0" font-size="12" font-weight="400" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">leaks per tag at exit</text>
 <rect x="200.4" y="658" width="643.6" height="54" rx="6" fill="#04342C" stroke="#5DCAA5" stroke-width="1"/>
 <text x="522.2" y="677.0" font-size="13" font-weight="600" fill="#E1F5EE" text-anchor="middle" dominant-baseline="central">vm:: (Win32)</text>
 <text x="522.2" y="695.0" font-size="12" font-weight="400" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">VirtualAlloc and VirtualFree: the only OS code in core</text>
@@ -91,7 +91,7 @@
 <text x="439.95000000000005" y="819.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">rare notifications</text>
 <rect x="582.7" y="780" width="261.3" height="58" rx="6" fill="#26215C" stroke="#AFA9EC" stroke-width="1"/>
 <text x="713.35" y="801.0" font-size="13" font-weight="600" fill="#EEEDFE" text-anchor="middle" dominant-baseline="central">Profile macros</text>
-<text x="713.35" y="819.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">Tracy in Development</text>
+<text x="713.35" y="819.0" font-size="12" font-weight="400" fill="#CECBF6" text-anchor="middle" dominant-baseline="central">Tracy, started on request</text>
 <text x="20" y="880" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start" dominant-baseline="central">Arrows mean “built on”. Containers own objects; memory provides bytes, and every allocation has an owner and a tag.</text>
 <text x="20" y="898" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start" dominant-baseline="central">Containers on a VirtualBuffer never move their elements; Array and HashMap move them when they grow.</text>
 </svg>

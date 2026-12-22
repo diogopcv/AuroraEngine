@@ -13,10 +13,10 @@
 <text x="686.5" y="68.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">hierarchy, inspector, gizmos</text>
 <rect x="20" y="108" width="840" height="76" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
 <text x="36" y="137.0" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" dominant-baseline="central">Game and world</text>
-<text x="36" y="155.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" dominant-baseline="central">Composition and the frame</text>
+<text x="36" y="155.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" dominant-baseline="central">Owns the frame</text>
 <rect x="190" y="120" width="122.0" height="52" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
 <text x="251.0" y="138.0" font-size="13" font-weight="600" fill="#3C3489" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" dominant-baseline="central">app</text>
-<text x="251.0" y="156.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">engine, clocks, loop</text>
+<text x="251.0" y="156.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">engine, main loop</text>
 <rect x="324.0" y="120" width="122.0" height="52" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
 <text x="385.0" y="138.0" font-size="13" font-weight="600" fill="#3C3489" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" dominant-baseline="central">world</text>
 <text x="385.0" y="156.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">ECS, hierarchy</text>
@@ -31,7 +31,7 @@
 <text x="787.0" y="156.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">gameplay</text>
 <rect x="20" y="196" width="840" height="138" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
 <text x="36" y="256.0" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" dominant-baseline="central">Servers</text>
-<text x="36" y="274.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" dominant-baseline="central">Independent of each other</text>
+<text x="36" y="274.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" dominant-baseline="central">Never include each other</text>
 <rect x="190" y="208" width="211.3" height="52" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
 <text x="295.65" y="226.0" font-size="13" font-weight="600" fill="#3C3489" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" text-anchor="middle" dominant-baseline="central">render</text>
 <text x="295.65" y="244.0" font-size="12" font-weight="400" fill="#534AB7" text-anchor="middle" dominant-baseline="central">server, culling, debug draw</text>
@@ -102,7 +102,7 @@
 <text x="251.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">allocators, tags</text>
 <rect x="324.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
 <text x="385.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">Containers</text>
-<text x="385.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">arrays, maps, pools</text>
+<text x="385.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">arrays, maps</text>
 <rect x="458.0" y="680" width="122.0" height="52" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
 <text x="519.0" y="698.0" font-size="13" font-weight="600" fill="#085041" text-anchor="middle" dominant-baseline="central">CVars</text>
 <text x="519.0" y="716.0" font-size="12" font-weight="400" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">and commands</text>

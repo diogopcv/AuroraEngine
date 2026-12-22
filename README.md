@@ -20,7 +20,7 @@ Aurora is a 3D game engine written from scratch in C++20 as a learning project. 
 | A BC texture compressor (to be chosen) | Texture compression inside the asset cooker | Planned |
 | [DXC](https://github.com/microsoft/DirectXShaderCompiler) | Offline HLSL compilation | Planned |
 | [miniaudio](https://github.com/mackron/miniaudio) | Audio backend | Planned |
-| [Tracy](https://github.com/wolfpld/tracy) | Profiler, Debug and Development builds only | Integrated |
+| [Tracy](https://github.com/wolfpld/tracy) | Profiler, compiled into Debug and Development builds and started on request | Integrated |
 
 - **Keep every milestone visible.** Each step ends with something running on screen or a test passing.
 - **Closed scopes.** Each system gets a minimal, complete first version; extensions are listed and deferred.
@@ -102,6 +102,7 @@ The main thread runs the frame. The render, IO and audio threads, and later a po
 | Memory | [Choosing an allocator](docs/core/memory/README.md): [virtual memory](docs/core/memory/virtual-memory.md) · [heap](docs/core/memory/heap.md) · [arena](docs/core/memory/arena.md) · [pool](docs/core/memory/pool.md) · [allocator](docs/core/memory/allocator.md) · [memory report](docs/core/memory/memory-report.md) |
 | Containers | [Choosing a container](docs/core/containers/README.md): [array and hash map](docs/core/containers/array-hash-map.md) · [dense array](docs/core/containers/dense-array.md) · [handles and handle pool](docs/core/containers/handle-pool.md) · [reference counting](docs/core/containers/ref-pool.md) |
 | Names, settings and events | [string IDs](docs/core/string-id.md) · [console variables and commands](docs/core/cvars.md) · [events and delegates](docs/core/events.md) |
+| Profiling | [profiling with Tracy](docs/core/profiling.md) |
 
 ### App layer
 
@@ -119,7 +120,7 @@ AuroraEngine/
 ├── cmake/                 Build helpers: flags, precompiled header, engine_add_layer(), engine_add_executable()
 ├── docs/                  Architecture and subsystem guides; diagrams in docs/images/
 ├── engine/
-│   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events
+│   ├── core/              Types, logging, assertions, memory, containers, string IDs, cvars, events, profiling
 │   ├── platform/          Raw time, files, thread names, log file, crash handler, window, keyboard and mouse
 │   └── app/               app::Engine, the game interface, the game clock and the main loop
 ├── tests/

@@ -79,15 +79,26 @@ public:
     const platform::InputState& input() const { return window_.input(); } // empty when headless
     platform::Window&      window() { return window_; }
     const GameClock&       clock() const { return clock_; }
+    bool                   profiler_running() const { return profiler_.running; }
     bool                   has_window() const { return window_.is_open(); }
 
 private:
     void frame();
+    void frame_start();
 
-    // Destroyed in reverse order: the registry last, after every cvar registered in it.
+    // Stops the profiler, if init started it, after every other member is gone (so after every
+    // thread that uses the profiling macros has been joined).
+    struct ProfilerLifetime {
+        bool running = false;
+        ~ProfilerLifetime();
+    };
+
+    // Destroyed in reverse order: the registry after every cvar registered in it, the profiler last.
+    ProfilerLifetime profiler_;
     CVarRegistry     cvars_;
     CVar<f32>        time_scale_;
     CVar<bool>       time_paused_;
+    CVar<bool>       profiler_enabled_;
     platform::Window window_;
     ActionMap        actions_;
     GameClock        clock_;

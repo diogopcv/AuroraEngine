@@ -35,6 +35,7 @@ The lowest layer. Everything else builds on it. Overview: [core/README.md](core/
 | [Handles and HandlePool](core/containers/handle-pool.md) | `Handle<T>`, `HandlePool<T>` | Implemented |
 | [Reference counting](core/containers/ref-pool.md) | `RefPool<T>`, `Ref<T>`, deferred release | Implemented |
 | [String IDs](core/string-id.md) | `StringId`, compile-time name hashes, Debug names | Implemented |
+| [Profiling](core/profiling.md) | `AURORA_PROFILE_*` macros over Tracy, the viewer, cost | Implemented |
 | [Console variables and commands](core/cvars.md) | `CVar<T>`, `CVarRegistry`, commands, startup values, queued changes | Implemented |
 | [Events and delegates](core/events.md) | `EventQueue<T>`, `Delegate<Args...>` | Implemented |
 

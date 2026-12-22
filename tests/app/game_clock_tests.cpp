@@ -100,6 +100,23 @@ TEST_CASE("a long frame is clamped, so the game never runs more than a quarter s
     CHECK(frame(clock, -1.0) == 0); // garbage counts as an empty frame
 }
 
+TEST_CASE("alpha stays below 1 just short of a step, where f32 rounding would reach it") {
+    GameClock clock;
+    clock.begin_frame(dt * (1.0 - 1e-9)); // as an f32 ratio this rounds to exactly 1.0f
+    CHECK_FALSE(clock.next_step());
+    CHECK(clock.alpha() < 1.0f);
+    CHECK(clock.alpha() > 0.999f);
+    CHECK(clock.frame_time().alpha < 1.0f);
+}
+
+TEST_CASE("alpha stays below 1 when a frame stops before its steps are done") {
+    GameClock clock;
+    clock.begin_frame(dt * 3.5);
+    REQUIRE(clock.next_step()); // the game quits after one step; two and a half are left
+    CHECK(clock.alpha() < 1.0f);
+    CHECK(clock.frame_time().alpha < 1.0f);
+}
+
 TEST_CASE("step and frame times describe the current step and the frame") {
     GameClock clock;
     clock.begin_frame(dt * 2.25);

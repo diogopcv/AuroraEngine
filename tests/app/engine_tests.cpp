@@ -3,6 +3,7 @@
 #include "app/engine.h"
 
 #include "core/memory/heap.h"
+#include "core/profile.h"
 
 #include <filesystem>
 #include <fstream>
@@ -164,6 +165,31 @@ TEST_CASE("the engine frees everything it allocated") {
         engine.run();
     }
     CHECK(heap::stats(MemoryTag::App).live_blocks == before);
+}
+
+TEST_CASE("profiler.enabled starts the profiler for the engine's lifetime") {
+    CountingGame game;
+    game.quit_after          = 3;
+    const char* const argv[] = {"engine_tests", "+profiler.enabled", "1"};
+    app::EngineConfig config = headless();
+    config.argc              = 3;
+    config.argv              = argv;
+    {
+        app::Engine engine;
+        REQUIRE(engine.init(config, game));
+        CHECK(engine.profiler_running() == static_cast<bool>(AURORA_PROFILE));
+        CHECK(profiler::is_running() == static_cast<bool>(AURORA_PROFILE));
+        engine.run(); // zones and frame marks with the profiler running
+    }
+    CHECK_FALSE(profiler::is_running());
+}
+
+TEST_CASE("without profiler.enabled the profiler stays stopped") {
+    CountingGame game;
+    app::Engine  engine;
+    REQUIRE(engine.init(headless(), game));
+    CHECK_FALSE(engine.profiler_running());
+    CHECK_FALSE(profiler::is_running());
 }
 
 TEST_CASE("init runs once") {

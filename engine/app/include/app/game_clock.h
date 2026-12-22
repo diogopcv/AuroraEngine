@@ -45,7 +45,7 @@ public:
     f64  real_time() const { return real_time_; }
     u64  step_count() const { return steps_; }
     u64  frame_count() const { return frames_; }
-    f32  alpha() const { return static_cast<f32>(accumulator_ / fixed_dt_); }
+    f32  alpha() const; // in [0, 1)
     f64  scale() const { return scale_; }
     bool paused() const { return paused_; }
 

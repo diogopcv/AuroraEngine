@@ -2,9 +2,11 @@
 
 #include "core/assert.h"
 #include "core/log.h"
+#include "core/profile.h"
 #include "platform/crash.h"
 #include "platform/file.h"
 #include "platform/log_file.h"
+#include "platform/thread.h"
 #include "platform/time.h"
 
 #include <span>
@@ -42,7 +44,16 @@ Engine::Engine()
     : cvars_(MemoryTag::App),
       time_scale_("time.scale", 1.0f, "Game time per real second (0 stops it, 0.5 is slow motion)"),
       time_paused_("time.paused", false, "Stops game time; real time and frames go on"),
+      profiler_enabled_("profiler.enabled", false,
+                        "Starts the Tracy profiler at startup (Debug and Development; set in a config file or with +profiler.enabled 1)",
+                        CVarFlags::ReadOnly),
       actions_(MemoryTag::App) {}
+
+Engine::ProfilerLifetime::~ProfilerLifetime() {
+    if (running) {
+        profiler::stop();
+    }
+}
 
 Engine::~Engine() {
     if (game_ != nullptr) {
@@ -73,12 +84,24 @@ bool Engine::init(const EngineConfig& config, Game& game) {
     // (bind) and set engine cvars directly; game cvars wait as pending values until the game registers.
     cvars_.add(time_scale_);
     cvars_.add(time_paused_);
+    cvars_.add(profiler_enabled_);
     cvars_.add_command("quit", quit_command, this, "Ends the main loop after this frame");
     actions_.register_commands(cvars_);
 
     // The configuration file, then the command line, so the command line wins.
     read_config_file(cvars_, config.config_file);
     cvars_.set_pending_from_command_line(config.argc, config.argv);
+
+    // The profiler before any thread is named, so the viewer gets the names.
+    if (profiler_enabled_.get()) {
+        if (profiler::start()) {
+            profiler_.running = true;
+            AURORA_LOG_INFO("engine: profiler started; connect Tracy v0.15.1 to localhost");
+        } else {
+            AURORA_LOG_WARN("engine: profiler.enabled is set, but profiling is compiled out of this build");
+        }
+    }
+    platform::set_current_thread_name("main");
 
     if (config.window) {
         if (!window_.create(config.window_desc)) {
@@ -113,6 +136,25 @@ void Engine::run() {
 
 void Engine::frame() {
     // Frame start (main thread): real time, window messages, then queued cvar writes and commands.
+    {
+        AURORA_PROFILE_ZONE("frame.start");
+        frame_start();
+    }
+    {
+        AURORA_PROFILE_ZONE("frame.fixed_steps");
+        while (!quit_requested_ && clock_.next_step()) {
+            AURORA_PROFILE_ZONE("fixed_update");
+            game_->fixed_update(*this, clock_.step_time());
+        }
+    }
+    {
+        AURORA_PROFILE_ZONE("frame.update");
+        game_->frame_update(*this, clock_.frame_time());
+    }
+    AURORA_PROFILE_FRAME();
+}
+
+void Engine::frame_start() {
     const u64 now = platform::ticks_now();
     const f64 real_seconds = platform::ticks_to_seconds(now - last_ticks_);
     last_ticks_ = now;
@@ -136,11 +178,6 @@ void Engine::frame() {
     clock_.set_scale(time_scale_.get());
     clock_.set_paused(time_paused_.get());
     clock_.begin_frame(real_seconds);
-
-    while (!quit_requested_ && clock_.next_step()) {
-        game_->fixed_update(*this, clock_.step_time());
-    }
-    game_->frame_update(*this, clock_.frame_time());
 }
 
 } // namespace aurora::app

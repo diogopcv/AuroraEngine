@@ -36,7 +36,7 @@ The engine has three build configurations, mapped onto CMake's standard ones:
 | RelWithDebInfo | **Development**: playing and measuring, optimized | 0 | 1 | On | Off |
 | Release | **Shipping**: what a player runs | 0 | 0 | Off | Off |
 
-Debug is always also a Development build. Tools that exist only for developers (the profiler, the debug overlay and console) will follow `AURORA_DEVELOPMENT`; console variables and the configuration file exist in every configuration.
+Debug is always also a Development build. Tools that exist only for developers follow `AURORA_DEVELOPMENT`: the [profiler](core/profiling.md) now, the debug overlay and console later; console variables and the configuration file exist in every configuration.
 
 ### When the build environment changes
 
@@ -115,5 +115,6 @@ Libraries are fetched by CMake at pinned versions (`FetchContent`, declared `SYS
 |---|---|---|
 | mimalloc | v3.6.1 | `core` (heap); static library, no `malloc` override |
 | doctest | v2.5.3 | `tests/` only |
+| Tracy (client) | v0.15.1 | `core`, linked publicly in Debug and Development only and started only with `profiler.enabled`; on demand, localhost only, no crash handler, no call stacks |
 
-mimalloc's own checks run at level 2 in Debug and are off in the other configurations. See [Heap](core/memory/heap.md#mimalloc-configuration).
+mimalloc's own checks run at level 2 in Debug and are off in the other configurations. See [Heap](core/memory/heap.md#mimalloc-configuration). The Tracy viewer is not part of the build; download the matching version to profile (see [Profiling](core/profiling.md#using-the-viewer)).

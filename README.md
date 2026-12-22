@@ -2,7 +2,7 @@
 
 Aurora is a 3D game engine written from scratch in C++20 as a learning project. It targets Windows through the Win32 API and renders with DirectX 12.
 
-> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. In progress: step 2, the platform layer and the engine loop; done so far: the Debug, Development and Shipping build configurations, the first platform functions (raw time, files with UTF-8 paths, thread names), the log file and crash handler (minidumps), a DPI-aware window, `app::Engine` with the game clock and the fixed-step main loop, and keyboard and mouse input with action bindings. See the [roadmap](docs/roadmap.md).
+> **Status:** Stage 1 (Foundation). Step 1, the core layer, is complete: build system, logging, assertions, unit tests, the memory infrastructure (virtual memory, heap, arenas, pools, allocators, leak reports), the engine containers (arrays, hash maps, dense arrays, handle pools, reference counting), string IDs, console variables and events. Step 2, the platform layer and the engine loop, is complete: the Debug, Development and Shipping build configurations, raw time, files with UTF-8 paths, thread names, the log file and crash handler (minidumps), a DPI-aware window, `app::Engine` with the game clock and the fixed-step main loop, keyboard and mouse input with action bindings, and profiling with Tracy. Next: step 3, math. See the [roadmap](docs/roadmap.md).
 
 **Documentation:** [docs/](docs/README.md) has a guide for each part of the engine: the ideas behind it, how to use it, when to use it and when not to, and its restrictions.
 
@@ -20,7 +20,7 @@ Aurora is a 3D game engine written from scratch in C++20 as a learning project. 
 | A BC texture compressor (to be chosen) | Texture compression inside the asset cooker | Planned |
 | [DXC](https://github.com/microsoft/DirectXShaderCompiler) | Offline HLSL compilation | Planned |
 | [miniaudio](https://github.com/mackron/miniaudio) | Audio backend | Planned |
-| [Tracy](https://github.com/wolfpld/tracy) | Profiler | Planned |
+| [Tracy](https://github.com/wolfpld/tracy) | Profiler, Debug and Development builds only | Integrated |
 
 - **Keep every milestone visible.** Each step ends with something running on screen or a test passing.
 - **Closed scopes.** Each system gets a minimal, complete first version; extensions are listed and deferred.
@@ -53,6 +53,7 @@ The sandbox is a small game on top of `app::Engine`: it starts the engine headle
 | `--window` | Opens a window and runs the main loop until it is closed, logging window events, the `jump` action (space, left or right mouse button, J) and, once a second, the clock; P pauses, Escape quits | Same | Same |
 | `+sandbox.steps N` | Runs the main loop for `N` fixed steps (at 60 per second of game time), then quits; combine with `+time.scale 4` or `+time.paused 1` | Same | Same |
 | `--crash` | Writes through a null pointer: the crash handler writes a minidump and a last log line | Same | Same |
+| `+profiler.enabled 1` | Starts the [Tracy profiler](docs/core/profiling.md); connect the viewer to localhost | Same | Warns: profiling is compiled out |
 | `--log name`, `--dump name` | Log file and minidump names, next to the executable (default `sandbox.log`, `sandbox_crash.dmp`) | Same | Same |
 | `--leak` | Leaks 64 bytes; the shutdown report lists them with file and line | Leaks 64 bytes; the shutdown report lists the tag | Same as Development |
 | `+name value` | Sets a [console variable](docs/core/cvars.md) at startup, for example `+sandbox.square_count 10`; an unknown name is reported | Same | Same |
@@ -134,7 +135,7 @@ AuroraEngine/
 
 | Stage | Steps | Status |
 |---|---|---|
-| 1. Foundation | Build and core · Platform and engine loop · Math | In progress (core done) |
+| 1. Foundation | Build and core · Platform and engine loop · Math | In progress (core, platform and engine loop done) |
 | 2. First image | DirectX 12 triangle · RHI · Render server and debug overlay | |
 | 3. World | ECS and hierarchy · Extract and render thread · Assets and cooker · Asynchronous loading | |
 | 4. Image and simulation | Lighting · Collision · Solver | |

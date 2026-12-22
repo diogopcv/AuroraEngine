@@ -86,7 +86,7 @@ The UTF-16 path that Windows needs is a temporary on the heap under the `Platfor
 platform::set_current_thread_name("render");
 ```
 
-Names the calling thread with `SetThreadDescription`. The name appears in the Visual Studio threads window and in crash dumps. Every thread the engine starts names itself first. The profiler gets its own thread names through its macros, once it is integrated.
+Names the calling thread with `SetThreadDescription` and in the [profiler](../core/profiling.md). The name appears in the Visual Studio threads window, in crash dumps and in Tracy (which keeps the first 63 bytes). Every thread the engine starts names itself first; the engine names the main thread `main`. The profiler is told first, because on Windows Tracy also sets the thread description, converting the name with the system code page instead of UTF-8; the engine's own UTF-8 conversion runs after it and is the one that stays.
 
 ## Log file
 

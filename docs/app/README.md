@@ -50,12 +50,12 @@ What `init` does, in order:
 
 1. Opens the **log file** and installs the **crash handler** (see the [platform layer](../platform/README.md)), so everything after them is in the log and a crash during startup leaves a minidump. Either may fail with a warning; the engine goes on without it.
 2. Registers the engine's own cvars and commands (below), so the configuration file can use them.
-3. Reads **startup settings**: the configuration file (`aurora.cfg` next to the executable, one `name value` per line; a missing file is normal), then the command line (`+name value`), so the command line wins. A value for a cvar that is not registered yet waits until it is; a line naming an engine command, such as `bind space jump`, runs at once.
+3. Reads **startup settings**: the configuration file (`aurora.cfg` next to the executable, one `name value` per line; a missing file is normal), then the command line (`+name value`), so the command line wins. A value for a cvar that is not registered yet waits until it is; a line naming an engine command, such as `bind space jump`, runs at once. Then, if `profiler.enabled` is set, starts the [profiler](../core/profiling.md), and names the main thread `main`.
 4. Creates the **window**, unless `EngineConfig::window` is `false` (headless, for tests and tools). If the window cannot be created, `init` fails.
 5. Lets the game register its cvars (`Game::register_cvars`) and its actions and default bindings (`Game::register_actions`), then **warns about every startup value whose cvar never registered and every binding whose action never registered** (a typo in `aurora.cfg` shows up here, by name).
 6. Calls `Game::init`; if it returns `false`, `init` fails.
 
-The destructor calls `Game::shutdown` first, if the game's init succeeded, while every module still exists, and logs a summary line. Then the members are destroyed: the clock, the window, the cvars, and the cvar registry last, because every cvar registered in it must be gone before it.
+The destructor calls `Game::shutdown` first, if the game's init succeeded, while every module still exists, and logs a summary line. Then the members are destroyed: the clock, the actions, the window, the cvars, the cvar registry, because every cvar registered in it must be gone before it, and last the profiler, after every module that could still be inside a zone.
 
 The game object is not owned by the engine: it must be created before the engine and destroyed after it.
 
@@ -83,6 +83,8 @@ frame start ─> fixed steps (0..N) ─> frame update ─> (render, from step 4)
 
 While the window is minimized, the loop sleeps until a message arrives instead of spinning.
 
+Each part of the frame is a [profiler](../core/profiling.md) zone (`frame.start`, `frame.fixed_steps` with one `fixed_update` per step, `frame.update`), and the frame ends with a frame mark.
+
 Ways to end the loop: `Engine::request_quit()` (from the game), the window's close button, or the `quit` command. The current frame always completes; steps still due in it are skipped.
 
 ## Game time
@@ -97,6 +99,8 @@ Ways to end the loop: `Engine::request_quit()` (from the game), the window's clo
 |---|---|---|
 | `time.scale` | `1` | Game seconds per real second: `0.5` is slow motion, `0` stops the game (negative values count as 0) |
 | `time.paused` | `0` | Stops game time; real time, frames and `frame_update` go on |
+
+The engine also has `profiler.enabled` (default `0`, read-only once running): set at startup, it starts the [profiler](../core/profiling.md) for the engine's lifetime.
 
 Systems receive the time as a `FrameTime` parameter; there is no global clock to ask.
 
@@ -171,7 +175,7 @@ Raw values (mouse motion, the wheel, the cursor position) come from `Engine::inp
 
 `tests/app/` (`app_tests`):
 
-- game clock: frames at the step rate give one step each and game time is exactly steps times the step; faster frames accumulate and slower ones run several steps; at irregular frame times the step count stays within one step of the accumulated time; the scale changes game time and not real time; pausing keeps the leftover; a 5 s frame runs 15 steps; `step_time` and `frame_time` describe the step and the frame;
+- game clock: alpha stays below 1 just short of a step (where rounding to `f32` would reach 1) and when a frame stops before its steps are done; frames at the step rate give one step each and game time is exactly steps times the step; faster frames accumulate and slower ones run several steps; at irregular frame times the step count stays within one step of the accumulated time; the scale changes game time and not real time; pausing keeps the leftover; a 5 s frame runs 15 steps; `step_time` and `frame_time` describe the step and the frame;
 - actions: a key drives its action through pressed, held and released; a second binding does not press again while the first is held; a tap within one frame presses and releases; a binding may come before its action, and one that never finds it is reported; `bind`, `unbind` and `bindings` work as commands; duplicate and invalid names assert; the engine reads bindings from its configuration file before the game adds its own; memory is counted and freed;
 - engine (headless): the game's steps run in order until it quits, and its shutdown runs once, after the loop and before the engine is gone; a game that fails to initialize fails `init` and is not shut down; cvars come from the configuration file and the command line wins; the `quit` command ends the loop; a paused engine runs frames and no steps; the engine frees all its memory; a second `init` asserts.
 

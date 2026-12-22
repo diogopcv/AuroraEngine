@@ -14,6 +14,7 @@ engine/core/
 │   ├── cvar.h             CVar<T>, CVarRegistry
 │   ├── command.h          CommandFn, command-line tokenizing
 │   ├── delegate.h         Delegate<Args...>, DelegateHandle
+│   ├── profile.h          AURORA_PROFILE_* (Tracy)
 │   ├── containers/        typed storage: Array, HashMap, DenseArray, HandlePool, RefPool, EventQueue
 │   └── memory/            bytes: virtual memory, heap, arena, pool, Allocator, tags, report
 └── src/
@@ -38,6 +39,7 @@ engine/core/
 | Memory (allocators) | `core/memory/*.h` | [memory/README.md](memory/README.md) |
 | Containers | `core/containers/*.h`, `core/handle.h`, `core/hash.h` | [containers/README.md](containers/README.md) |
 | String IDs | `core/string_id.h` | [string-id.md](string-id.md) |
+| Profiling | `core/profile.h` | [profiling.md](profiling.md) |
 | Console variables and commands | `core/cvar.h`, `core/command.h` | [cvars.md](cvars.md) |
 | Events and delegates | `core/containers/event_queue.h`, `core/delegate.h` | [events.md](events.md) |
 

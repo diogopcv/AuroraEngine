@@ -17,6 +17,7 @@ engine_add_tests(core
         cvar_tests.cpp
         event_queue_tests.cpp
         delegate_tests.cpp
+        profile_tests.cpp
         framework_selftests.cpp)
 
 add_test(NAME core_tests.selftest.exit_code

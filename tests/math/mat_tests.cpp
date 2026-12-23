@@ -125,45 +125,6 @@ TEST_CASE("normal_matrix keeps normals perpendicular and on the same side") {
     CHECK(normalize(normal_matrix(flat) * Vec3{0, 0, 1}) == Vec3{0, 0, 1});
 }
 
-TEST_CASE("decompose recovers translation, rotation and scale") {
-    test::MatrixSource source;
-    for (i32 i = 0; i < 100; ++i) {
-        const Vec3 offset = source.vec3(-10, 10);
-        const Mat3 turn   = make_rotation(source.unit(), source.number(-pi, pi));
-        Vec3       factors = source.vec3(0.1f, 5.0f);
-        if (i % 2 == 0) {
-            factors.x = -factors.x;
-        }
-        TrsParts parts;
-        REQUIRE(decompose(make_mat4(turn * make_scaling(factors), offset), parts));
-        CHECK(parts.translation == offset);
-        CHECK(nearly_equal(parts.rotation, turn));
-        CHECK(nearly_equal(parts.scale, factors));
-    }
-
-    // A mirror on another axis cannot be told apart, but the parts still rebuild the matrix.
-    const Mat4 mirrored_y = make_mat4(make_scaling({1, -2, 3}), {});
-    TrsParts   parts;
-    REQUIRE(decompose(mirrored_y, parts));
-    CHECK(nearly_equal(determinant(parts.rotation), 1.0f));
-    CHECK(nearly_equal(make_mat4(parts.rotation * make_scaling(parts.scale), parts.translation), mirrored_y));
-}
-
-TEST_CASE("decompose refuses matrices with no TRS form") {
-    TrsParts parts;
-    parts.translation = {1, 2, 3};
-    CHECK_FALSE(decompose(make_mat4(make_scaling({1, 0, 1}), {}), parts));
-
-    // Non-uniform scale after a rotation: this is why Transform will not compose by multiplication.
-    const Mat3 sheared = make_scaling({4, 1, 1}) * make_rotation({0, 0, 1}, radians(45.0f));
-    CHECK_FALSE(decompose(make_mat4(sheared, {}), parts));
-
-    Mat4 projective;
-    projective[2][3] = -1.0f;
-    CHECK_FALSE(decompose(projective, parts));
-    CHECK(parts.translation == Vec3{1, 2, 3}); // untouched
-}
-
 // Run by hand: math_tests --no-skip --test-case="benchmark*"
 TEST_CASE("benchmark: Mat4 with SIMD against scalar code" * doctest::skip()) {
     constexpr usize    count = 1024;

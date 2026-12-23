@@ -1,35 +1,13 @@
 #include "test/aurora_test.h"
 
+#include "directxmath_helpers.h"
 #include "mat_test_helpers.h"
-#include "math/mat.h"
 
-// DirectXMath comes with the Windows SDK. It is only a reference here; the engine does not use it.
-#if __has_include(<DirectXMath.h>)
-    #include <DirectXMath.h>
-
-    #include <bit>
+#if AURORA_TEST_DIRECTXMATH
 
 using namespace aurora;
-
-namespace {
-
-// DirectXMath multiplies row vectors by row-major matrices; Aurora multiplies column-major matrices by
-// column vectors. Each matrix is the other's transpose, stored in the other order, so the sixteen floats
-// are the same and are copied as they are. Products swap: XMMatrixMultiply(A, B) is B * A.
-DirectX::XMMATRIX to_dx(const Mat4& m) {
-    const auto stored = std::bit_cast<DirectX::XMFLOAT4X4>(m);
-    return DirectX::XMLoadFloat4x4(&stored);
-}
-
-Mat4 from_dx(DirectX::FXMMATRIX m) {
-    DirectX::XMFLOAT4X4 stored;
-    DirectX::XMStoreFloat4x4(&stored, m);
-    return std::bit_cast<Mat4>(stored);
-}
-
-DirectX::XMVECTOR to_dx(const Vec3& v) { return DirectX::XMVectorSet(v.x, v.y, v.z, 0.0f); }
-
-} // namespace
+using test::from_dx;
+using test::to_dx;
 
 TEST_SUITE("math.mat.directxmath") {
 
@@ -52,10 +30,8 @@ TEST_CASE("products match with the operands swapped") {
         const Mat4 b = source.affine();
         CHECK(nearly_equal(a * b, from_dx(DirectX::XMMatrixMultiply(to_dx(b), to_dx(a)))));
 
-        const Vec3          v = source.vec3(-5, 5);
-        DirectX::XMFLOAT4   transformed;
-        DirectX::XMStoreFloat4(&transformed, DirectX::XMVector4Transform(DirectX::XMVectorSet(v.x, v.y, v.z, 1.0f), to_dx(a)));
-        CHECK(nearly_equal(a * make_vec4(v, 1.0f), std::bit_cast<Vec4>(transformed)));
+        const Vec4 v = make_vec4(source.vec3(-5, 5), 1.0f);
+        CHECK(nearly_equal(a * v, test::vec4_from_dx(DirectX::XMVector4Transform(DirectX::XMVectorSet(v.x, v.y, v.z, v.w), to_dx(a)))));
     }
 }
 
@@ -74,4 +50,4 @@ TEST_CASE("transpose, determinant and inverse match") {
 
 } // TEST_SUITE("math.mat.directxmath")
 
-#endif // __has_include(<DirectXMath.h>)
+#endif // AURORA_TEST_DIRECTXMATH

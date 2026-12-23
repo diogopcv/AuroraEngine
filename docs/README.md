@@ -57,11 +57,11 @@ Operating-system code: time, files, threads, the log file, crash handling, the w
 
 ## Math layer
 
-Vectors, matrices and SIMD today; quaternions, cameras and geometry follow. Overview: [math/README.md](math/README.md).
+Vectors, matrices, quaternions, transforms and SIMD today; cameras and geometry follow. Overview: [math/README.md](math/README.md).
 
 | Document | Contents | Status |
 |---|---|---|
-| [Math](math/README.md) | Conventions, scalar helpers, `Vec2/3/4`, integer vectors, `Mat3/4`, `F32x4` and when to use SIMD | Implemented |
+| [Math](math/README.md) | Conventions, scalar helpers, `Vec2/3/4`, integer vectors, `Mat3/4`, `Quat`, `Transform`, `F32x4` and when to use SIMD | Implemented |
 
 ## Conventions used in these documents
 

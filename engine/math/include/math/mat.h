@@ -71,7 +71,7 @@ constexpr bool nearly_equal(const Mat3& a, const Mat3& b, f32 tolerance = defaul
            nearly_equal(a.columns[2], b.columns[2], tolerance);
 }
 
-// Counterclockwise when the axis points at the viewer.
+// Counterclockwise when the axis points at the viewer. The same rotation as make_quat.
 Mat3 make_rotation(const Vec3& unit_axis, f32 angle);
 
 // Mat4
@@ -159,15 +159,5 @@ Mat4 inverse_affine(const Mat4& m);
 // Keeps normals perpendicular to their surface under non-uniform scale. The results are not unit
 // length: normalize them. Works for flattened objects (one scale of 0), which have no inverse.
 Mat3 normal_matrix(const Mat4& m);
-
-struct TrsParts {
-    Vec3 translation;
-    Mat3 rotation;
-    Vec3 scale{1, 1, 1};
-};
-
-// Splits m into translation * rotation * scale. False, leaving out unchanged, when no such split
-// exists: m is not affine, has shear or has a scale of 0. A mirrored matrix gets a negative scale.x.
-[[nodiscard]] bool decompose(const Mat4& m, TrsParts& out);
 
 } // namespace aurora

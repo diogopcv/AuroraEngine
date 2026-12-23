@@ -82,12 +82,16 @@ Engine headers are not precompiled, so changing an engine header does not rebuil
 engine_add_layer(math
     SOURCES
         src/mat.cpp
+        src/quat.cpp
+        src/transform.cpp
         src/vec.cpp
         include/math/scalar.h
         include/math/vec.h
         include/math/int_vec.h
         include/math/mat.h
+        include/math/quat.h
         include/math/simd.h
+        include/math/transform.h
     DEPS
         aurora::core)
 ```

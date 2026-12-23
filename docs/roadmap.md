@@ -48,8 +48,8 @@ The crash handler comes early because it helps debug the rest; the loop comes be
 | # | Sub-step | Done when | Status |
 |---|---|---|---|
 | 3.1 | Scalars, `Vec2/3/4`, integer vectors, `F32x4` (four-lane SIMD) | Vector identities pass; SIMD operations match the scalar ones; loads work at any address | Done |
-| 3.2 | `Mat3` and `Mat4` with SIMD inside: product, transpose, inverse, affine inverse, normal matrix, decomposition | `M * inverse(M)` is the identity; results match DirectXMath and a scalar reference; a benchmark reports scalar against SIMD | Done |
-| 3.3 | `Quat` and `Transform`: axis-angle, Euler, matrix conversions, `slerp`, `nlerp` | Rotating by a quaternion and by its matrix agree; interpolation edge cases pass | |
+| 3.2 | `Mat3` and `Mat4` with SIMD inside: product, transpose, inverse, affine inverse, normal matrix | `M * inverse(M)` is the identity; results match DirectXMath and a scalar reference; a benchmark reports scalar against SIMD | Done |
+| 3.3 | `Quat` and `Transform`: axis-angle, Euler, matrix conversions, `slerp`, `nlerp`, decomposition of a matrix | Rotating by a quaternion and by its matrix agree; interpolation edge cases pass | Done |
 | 3.4 | Camera: `look_at`, reversed-Z perspective and orthographic, unproject | The near plane maps to depth 1 and infinity tends to 0; a point projected and unprojected returns | |
 | 3.5 | Geometry: plane, ray, sphere, boxes, frustum; ray casts, closest points, culling four spheres at a time | Known hits and misses; four-lane culling matches the scalar test | |
 | 3.6 | Color and packing: sRGB, `f16`, normalized integers, octahedral normals | Round trips stay within the format's precision | |

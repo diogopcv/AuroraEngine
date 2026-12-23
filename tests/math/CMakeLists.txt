@@ -5,6 +5,9 @@ engine_add_tests(math
         int_vec_tests.cpp
         mat_tests.cpp
         mat_directxmath_tests.cpp
+        quat_tests.cpp
+        quat_directxmath_tests.cpp
         simd_tests.cpp
+        transform_tests.cpp
     DEPS
         aurora::math)

@@ -1,5 +1,7 @@
 engine_add_tests(math
     SOURCES
+        camera_tests.cpp
+        camera_directxmath_tests.cpp
         scalar_tests.cpp
         vec_tests.cpp
         int_vec_tests.cpp

@@ -157,7 +157,8 @@ constexpr Vec3 transform_direction(const Mat4& m, const Vec3& direction) {
 Mat4 inverse_affine(const Mat4& m);
 
 // Keeps normals perpendicular to their surface under non-uniform scale. The results are not unit
-// length: normalize them. Works for flattened objects (one scale of 0), which have no inverse.
+// length: normalize them. An object flattened by a scale of 0 keeps the normals along that axis; those
+// perpendicular to it become zero, so use normalize_or when that can happen.
 Mat3 normal_matrix(const Mat4& m);
 
 } // namespace aurora

@@ -81,10 +81,12 @@ Engine headers are not precompiled, so changing an engine header does not rebuil
 # engine/math/CMakeLists.txt
 engine_add_layer(math
     SOURCES
+        src/camera.cpp
         src/mat.cpp
         src/quat.cpp
         src/transform.cpp
         src/vec.cpp
+        include/math/camera.h
         include/math/scalar.h
         include/math/vec.h
         include/math/int_vec.h

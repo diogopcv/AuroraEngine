@@ -10,10 +10,11 @@ engine/math/include/math/
 ├── mat.h       Mat3, Mat4
 ├── quat.h      Quat, axis and angle, Euler angles
 ├── transform.h Transform: translation, rotation, scale
+├── camera.h    view and projection matrices, pixels and NDC
 └── simd.h      F32x4: four f32 in a register
 ```
 
-Implemented: scalars, vectors, matrices, quaternions, transforms and SIMD. Cameras and geometry are in the [roadmap](../roadmap.md#step-3-math).
+Implemented: scalars, vectors, matrices, quaternions, transforms, cameras and SIMD. Geometry, color and random numbers are in the [roadmap](../roadmap.md#step-3-math).
 
 ## Conventions
 
@@ -23,6 +24,7 @@ Implemented: scalars, vectors, matrices, quaternions, transforms and SIMD. Camer
 | Vectors | Column vectors: `M * v`, and `A * B` applies `B` first |
 | Matrices | Column-major: `m[column][row]`, the default packing of HLSL, so a `Mat4` is uploaded as it is and shaders use `mul(M, v)` |
 | Angles | Radians; `radians(90.0f)` converts |
+| Depth | Reversed: 1 at the near plane, 0 at infinity |
 | Quaternions | `(x, y, z, w)`, as in glTF; `a * b` applies `b` first, like matrices |
 
 ## Vectors
@@ -73,7 +75,7 @@ const Vec3 corner = transform_point(world, {1, 1, 1});
 | `transpose`, `determinant` | A negative determinant means the matrix mirrors |
 | `inverse` | Any invertible matrix; asserts when the determinant is 0 |
 | `inverse_affine` | Cheaper, for matrices whose last row is (0, 0, 0, 1): everything except projections |
-| `normal_matrix` | For surface normals: plain multiplication tilts them under non-uniform scale. Normalize the result |
+| `normal_matrix` | For surface normals: plain multiplication tilts them under non-uniform scale. Normalize the result; for an object flattened by a scale of 0 some normals become zero, so use `normalize_or` |
 
 The product and both inverses of `Mat4` use SIMD inside. The matrix itself stays packed, with no extra alignment.
 
@@ -123,9 +125,35 @@ A `Transform` applies scale, then rotation, then translation. It is the form to 
 
 **Transforms do not multiply.** A parent stretched along one axis and a child rotated by 45 degrees give a shear, which translation, rotation and scale cannot express. Hierarchies multiply matrices.
 
+## Cameras
+
+```cpp
+#include "math/camera.h"
+
+const Mat4 view            = make_view(position, rotation);
+const Mat4 projection      = make_perspective(radians(60.0f), aspect, 0.1f);
+const Mat4 view_projection = projection * view;
+const Vec3 ndc             = project_point(view_projection, world_point);
+```
+
+The view matrix takes world coordinates to the camera's: the camera at the origin, looking along **-Z**, with +Y up. The projection takes them to normalized device coordinates (NDC): x and y from -1 to 1 with y up, and depth from 0 to 1.
+
+| Function | Notes |
+|---|---|
+| `make_view(position, rotation)` | For a camera moved by code, such as a free camera or an entity |
+| `make_look_at(eye, target, up)` | For a camera aimed at a point. Asserts when `up` is parallel to the line of sight |
+| `make_perspective(vertical_fov, aspect, near_plane)` | No far plane. The angle is in radians |
+| `make_orthographic(width, height, near_plane, far_plane)` | For shadow maps and 2D. Needs a far plane, because depth is linear |
+| `project_point(m, point)` | Multiplies and divides by w. With `inverse(view_projection)` it goes back from NDC to the world |
+| `pixel_to_ndc`, `ndc_to_pixel` | Pixels start at the top left and go down |
+
+**Depth is reversed.** It is 1 at the near plane and falls to 0 with distance (`near_plane / distance` in a perspective). Floats are most precise near 0, and a perspective squeezes everything distant into a small range; putting that range near 0 makes the two cancel out, so distant surfaces do not flicker against each other. Rendering has to agree: clear the depth buffer to **0**, use a floating-point depth format, and keep the **greater** depth.
+
+With no far plane, NDC depth 0 is infinitely far away: it stands for a direction, not a point, and `project_point` asserts on it. A point behind a perspective camera also gives x and y that look valid; check that depth is between 0 and 1.
+
 ## Against DirectXMath
 
-The tests compare results with DirectXMath, which uses row vectors and row-major storage. The two differences cancel in memory: the same transform is the same sixteen floats, with no transposition. Only the order of products changes: `XMMatrixMultiply(A, B)` is `B * A` here, and `XMQuaternionMultiply(A, B)` too.
+The tests compare results with DirectXMath, which uses row vectors and row-major storage. The two differences cancel in memory: the same transform is the same sixteen floats, with no transposition. Only the order of products changes: `XMMatrixMultiply(A, B)` is `B * A` here, and `XMQuaternionMultiply(A, B)` too. For projections, use its `RH` functions with the near and far planes swapped, which reverses the depth.
 
 ## SIMD
 

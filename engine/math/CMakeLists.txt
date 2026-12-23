@@ -1,9 +1,11 @@
 engine_add_layer(math
     SOURCES
+        src/camera.cpp
         src/mat.cpp
         src/quat.cpp
         src/transform.cpp
         src/vec.cpp
+        include/math/camera.h
         include/math/scalar.h
         include/math/vec.h
         include/math/int_vec.h
